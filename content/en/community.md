@@ -18,6 +18,7 @@ Cozystack is a CNCF project built in the open. Everything below is public and op
 | [Kubernetes Slack — #cozystack](https://kubernetes.slack.com/archives/C06L3CPRVN1) | Discussion inside the Kubernetes workspace ([get an invite](https://slack.kubernetes.io/)) |
 | [GitHub Discussions](https://github.com/cozystack/cozystack/discussions) | Usage questions and early ideas worth keeping |
 | [cncf-cozystack-dev mailing list](https://lists.cncf.io/g/cncf-cozystack-dev) | Announcements, and edit access to the meeting notes |
+| [Bluesky — @cozystack.io](https://bsky.app/profile/cozystack.io) | Project news, releases and events |
 
 ## Community meeting
 
