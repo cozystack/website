@@ -86,6 +86,8 @@ spec:
 
 Each scheduled run creates a `BackupJob` (and, on success, a `Backup`) named after the `Plan` with a timestamp suffix.
 
+By default a `Plan` starts a run on every tick, even while an earlier run is still going. Set `spec.concurrencyPolicy: Forbid` to have it hold a due run while a `BackupJob` it created earlier has not finished, as a Kubernetes `CronJob` with the same policy does; this is recommended for `Postgres`, where a second backup queues behind the running one. A held run starts late if none is left unfinished within five minutes of the scheduled time, and is skipped otherwise. While a run is held, or was skipped behind a `BackupJob` that has not finished yet, the `Plan`'s `Ready` condition is `False` and its `RunHeld` condition names that `BackupJob`. A `BackupJob` created 24 hours ago or earlier no longer holds the schedule. Under either policy, a run that could not be started is reported as a Warning `RunSkipped` event on the `Plan`, one event for a series of runs skipped in a row, and `status.schedule.lastSkip` counts them; while a run cannot be created, `Ready` is `False` with reason `RunNotCreated`.
+
 ```bash
 kubectl apply -f plan.yaml
 kubectl -n tenant-user get plans
