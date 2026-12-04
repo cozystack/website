@@ -27,6 +27,12 @@ To learn more about Cozystack release process, read the [Cozystack Release Workf
 
 ## Upgrading Cozystack
 
+{{% alert color="warning" %}}
+
+**Upgrade only forward, and always to the latest patch release of the version you upgrade to.** Patch releases of different minor versions ship in parallel, so an older patch release of a newer minor version can lack fixes that your current version already has. Moving to a lower version, including an older patch release, is not supported: if you need to, test it on a non-production cluster first.
+
+{{% /alert %}}
+
 ### 1. Check the cluster status
 
 Before upgrading, check the current status of your Cozystack cluster by following steps from
