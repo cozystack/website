@@ -50,7 +50,7 @@ as an example.
        - 22
      instanceProfile: ubuntu
      instanceType: ""
-     running: true
+     runStrategy: Always
      sshKeys:
        - <paste your ssh public key here>
      external: true
@@ -147,7 +147,7 @@ as an example.
      externalPorts:
        - 22
      instanceProfile: ubuntu
-     running: true
+     runStrategy: Always
    ```
 
    To ensure the cloned VM's network functions correctly, you must override its `hostname` via `.spec.cloudInit` and
