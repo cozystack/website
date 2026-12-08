@@ -59,7 +59,7 @@ kind: VMInstance
 metadata:
   name: mikrotik-demo
 spec:
-  running: true
+  runStrategy: Always
   instanceType: "u1.medium"
   instanceProfile: ubuntu
   disks:
