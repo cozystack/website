@@ -26,11 +26,13 @@ For new production deployments, [Talos Linux]({{% ref "/docs/next/guides/talos" 
 
 ### Supported Distributions
 
+Cozystack requires Kubernetes v1.33 or newer: its Cluster API charts refuse to install on an older cluster.
+
 Cozystack has been tested on:
 
-- **k3s** v1.32+ (recommended for single-node and edge deployments)
-- **kubeadm** v1.28+
-- **RKE2** v1.28+
+- **k3s** v1.33+ (recommended for single-node and edge deployments)
+- **kubeadm** v1.33+
+- **RKE2** v1.33+
 
 ### Host Requirements
 
