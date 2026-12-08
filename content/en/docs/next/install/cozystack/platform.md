@@ -111,7 +111,7 @@ It may include a complete guide for your provider that you can use to deploy a p
 
 ### 2.3. Choose a Storage Backend
 
-Cozystack runs one of two storage control planes. Both are driven by the same CSI driver and expose the same StorageClasses, so the choice does not change how workloads request volumes — only what manages them underneath.
+Cozystack runs one of two storage control planes. Both are driven by the same CSI driver and expose the same StorageClasses, so the choice does not change how workloads request volumes, only what manages them underneath.
 
 {{< tabs name="storage_backend" sync="storage-backend" >}}
 {{% tab name="LINSTOR" %}}
@@ -127,7 +127,7 @@ spec:
 ```
 {{% /tab %}}
 {{% tab name="Blockstor" %}}
-Experimental. A LINSTOR-API-compatible control plane that stores its state in Kubernetes custom resources instead of an in-cluster database.
+Experimental. A LINSTOR-API-compatible control plane whose state is plain Kubernetes custom resources you can read with `kubectl`. It needs Cozystack v1.8.0 or later.
 
 ```yaml
 spec:
@@ -146,7 +146,7 @@ Blockstor is **experimental**. Use it on clusters where you can tolerate storage
 
 An unrecognised value fails the render rather than falling back to a default, so a typo cannot quietly deploy the storage control plane you did not ask for.
 
-To move an existing cluster from LINSTOR to Blockstor, see [Migrating from LINSTOR to Blockstor]({{% ref "/docs/next/storage/blockstor-migration" %}}). Do not simply flip this value on a cluster that already holds data: the switch installs a new control plane that knows nothing about the existing volumes until they are adopted. The platform refuses such a switch unless `storage.acknowledgeBackendChange` names the new backend, which the migration guide sets at the right step.
+To move an existing cluster from LINSTOR to Blockstor, see [Migrating from LINSTOR to Blockstor]({{% ref "/docs/next/storage/blockstor-migration" %}}). Do not simply flip this value on a cluster that already holds data: the switch installs a new control plane that knows nothing about the existing volumes. The platform refuses to change the backend of a running cluster unless `storage.acknowledgeBackendChange` names the new one, and a cluster with LINSTOR volumes moves only through `storage.blockstorMigration`, in the order the migration guide gives.
 
 ### 2.4. Define Network Configuration
 
@@ -287,7 +287,7 @@ linstor physical-storage list
 ```
 {{% /tab %}}
 {{% tab name="Blockstor" %}}
-`blockstor` is a standalone client that talks to the Kubernetes API directly, so there is no controller pod to exec into and no alias to set — it reads your kubeconfig the way `kubectl` does. Build it from the [Blockstor repository](https://github.com/cozystack/blockstor) with `make build`, or take it from a release. The command grammar is LINSTOR's, short forms included.
+`blockstor` is a standalone client that talks to the Kubernetes API directly, so there is no controller pod to exec into and no alias to set: it reads your kubeconfig the way `kubectl` does. Download the binary for your platform from a [Blockstor release](https://github.com/cozystack/blockstor/releases) of the version your Cozystack release deploys. The command grammar is LINSTOR's, short forms included. Under Cozystack, Blockstor runs in `cozy-linstor`, so set `export BLOCKSTOR_NAMESPACE=cozy-linstor` for the commands that read its Secrets, such as `blockstor encryption`.
 
 Check the client reaches the cluster:
 
