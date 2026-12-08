@@ -511,6 +511,8 @@ kubectl patch -n tenant-root tenants.apps.cozystack.io root --type=merge -p '
 }}'
 ```
 
+If the root tenant is to run without its own ingress, skip this patch and set `ingress.rootEnabled: false` in the Platform Package instead, as the [Platform Package reference]({{% ref "/docs/next/operations/configuration/platform-package" %}}) describes. With the default `true` and no ingress on the root tenant, SeaweedFS in `tenant-root` waits for an ingress-nginx that never comes up.
+
 To confirm successful configuration, check the HelmReleases `ingress` and `ingress-nginx-system`:
 
 ```bash
