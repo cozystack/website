@@ -239,6 +239,7 @@ registries:
 | --- | --- | --- |
 | `kubevirt.disabledFeatureGates` | `[]` | KubeVirt feature gates to switch off, on top of the ones the platform disables itself (`Template`, `ExternalNetResourceInjection`, and `ImageVolume` on Kubernetes older than 1.35). KubeVirt enables every Beta gate by default; list a gate here when the cluster cannot carry it, for example `ImageVolume` on a container runtime without image volume support. A gate the platform enables cannot be switched off here: the render stops and names the gate. |
 | `kubevirt.migrations` | `{}` | Cluster-wide settings forwarded to `spec.configuration.migrations` on the KubeVirt CR. Set them through the platform Package so they are part of the rendered configuration. An empty or null map leaves KubeVirt's defaults unchanged. |
+| `kubevirt.additionalGuestMemoryOverheadRatio` | `""` | Forwarded to `spec.configuration.additionalGuestMemoryOverheadRatio` on the KubeVirt CR, as a string of at least `"1.0"`. It multiplies the memory KubeVirt reserves in each `virt-launcher` pod on top of the guest RAM. Raise it when guests run their own hypervisor (Hyper-V, Windows virtualization-based security, nested KVM): the host kernel then allocates shadow page tables charged to the pod, which can exceed the default overhead and get the VM killed for out-of-memory. A ratio of `"4.0"` covers a 32-vCPU, 256 GiB guest on hugepages. The new overhead applies to VMs started or migrated afterwards. Empty keeps KubeVirt's default of `1.0`. |
 
 Example under `spec.components.platform.values`:
 
