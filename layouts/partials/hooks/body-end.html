@@ -22,25 +22,13 @@
 
 {{- /* Page-wide tab switching for tab sets that opt in with `sync`.
        Clicking "Blockstor" in one set selects it in every other set on
-       the page, and the choice survives navigation — so an operator
-       picks their storage backend once and the whole runbook follows. */ -}}
+       the page, so an operator picks their storage backend once and the
+       whole runbook follows. The choice is deliberately not stored: every
+       visit opens on the first tab, the default backend, so a reader who
+       once looked at the experimental one does not get it preselected
+       on the next install. */ -}}
 <script type="text/javascript">
 (function () {
-  var KEY = "cozystack-tab-sync";
-
-  function stored() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
-    catch (e) { return {}; }
-  }
-
-  function remember(group, label) {
-    try {
-      var all = stored();
-      all[group] = label;
-      localStorage.setItem(KEY, JSON.stringify(all));
-    } catch (e) { /* private mode: switching still works, it just forgets */ }
-  }
-
   function label(a) { return (a.textContent || "").trim(); }
 
   function selectAll(group, want, origin) {
@@ -58,15 +46,9 @@
 
     ul.querySelectorAll("a.nav-link").forEach(function (a) {
       a.addEventListener("shown.bs.tab", function () {
-        remember(group, label(a));
         selectAll(group, label(a), a);
       });
     });
-  });
-
-  var saved = stored();
-  Object.keys(saved).forEach(function (group) {
-    selectAll(group, saved[group], null);
   });
 })();
 </script>

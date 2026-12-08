@@ -3,8 +3,9 @@
 {{- $tabs := .Scratch.Get "tabs" -}}
 {{- if .Inner -}}{{- /* We don't use the inner content, but Hugo will complain if we don't reference it. */ -}}{{- end -}}
 {{- /* `sync` opts a tab set into page-wide switching: every set sharing
-       the group switches together when one of them is clicked, and the
-       choice is remembered. Tab sets without it behave exactly as before. */ -}}
+       the group switches together when one of them is clicked. The choice
+       is not stored across pages or visits. Tab sets without it behave
+       exactly as before. */ -}}
 {{- $sync := .Get "sync" -}}
 <ul class="nav nav-tabs" id="{{ $tab_set_id }}" role="tablist"{{ with $sync }} data-tab-sync="{{ . }}"{{ end }}>
 	{{- range $i, $e := $tabs -}}
