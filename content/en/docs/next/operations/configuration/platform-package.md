@@ -282,6 +282,25 @@ kubernetesWorkerImage:
       version: "<talos version>"
 ```
 
+#### Kubernetes etcd
+
+Each tenant Kubernetes cluster runs its own etcd for its control plane, with three members or one. These values choose the StorageClass of its volumes. See [etcd of a tenant Kubernetes cluster][kubernetes-etcd].
+
+| Value | Default | Description |
+| --- | --- | --- |
+| `kubernetesEtcd.storageClassLocal` | `""` | StorageClass for an etcd with three members. The members replicate the data between themselves, so a node-local class avoids replicating it a second time. Empty uses the default StorageClass of the tenant namespace. |
+| `kubernetesEtcd.storageClassReplicated` | `""` | StorageClass for an etcd with one member. A single member has only its volume, so a replicated class lets the data outlive its node. Empty uses the default StorageClass of the tenant namespace. |
+
+An etcd reads these values once, when it is created: changing them affects only etcds created afterwards. They also decide whether a cluster may go from three members to one. That change is refused when the etcd is on the `storageClassLocal` class, or when `storageClassReplicated` is set and the etcd is on another class.
+
+Example under `spec.components.platform.values`, for the `local` and `replicated` StorageClasses that the [installation tutorial][tutorial-storage] creates:
+
+```yaml
+kubernetesEtcd:
+  storageClassLocal: local
+  storageClassReplicated: replicated
+```
+
 #### Application defaults
 
 | Value | Default | Description |
@@ -303,6 +322,8 @@ These fields are managed automatically by the Cozystack operator and should not 
 | `migrations.targetVersion` | — | Target migration version number. |
 
 [application-defaults]: {{% ref "/docs/next/operations/configuration/application-defaults" %}}
+[kubernetes-etcd]: {{% ref "/docs/next/kubernetes/etcd" %}}
+[tutorial-storage]: {{% ref "/docs/next/getting-started/install-cozystack#3-configure-storage" %}}
 [enable-disable]: {{% ref "/docs/next/operations/configuration/components#enabling-and-disabling-components" %}}
 [overwrite-parameters]: {{% ref "/docs/next/operations/configuration/components#overwriting-component-parameters" %}}
 [Resource Management]: {{% ref "/docs/next/guides/resource-management#cpu-allocation-ratio" %}}

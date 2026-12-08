@@ -65,12 +65,11 @@ doing so is **not recommended** for production environments.
     This domain name must already exist.
     Ensure that the tenant user has enough control over the domain to configure DNS records.
     If left blank, the domain will default to `<name>.<cozystack-domain>`.
-1.  Select the checkboxes to install system-level apps: `etcd`, `monitoring`, `ingress`, and `seaweedfs`.
+1.  Select the checkboxes to install system-level apps: `monitoring`, `ingress`, and `seaweedfs`.
     Tenant users will **not** be able to install or uninstall these apps — only administrators can.
 
-    The `etcd` option is required for nested Kubernetes.
-    Select it before installing the **Kubernetes** application in the tenant.
-    Only disable it if you're certain the tenant won’t use nested Kubernetes.
+    Leave `etcd` unselected unless the tenant's own workloads need a shared etcd service.
+    Nested Kubernetes clusters do not need it: each cluster runs its own etcd.
 1.  By default, no resource quotas are set.
     This means no usage limits.
     You can define quotas to prevent resource overuse.
@@ -100,7 +99,7 @@ spec:
       version: 1.9.1
   interval: 0s
   values:
-    etcd: true
+    etcd: false
     host: team1.example.org
     ingress: true
     monitoring: false
@@ -124,8 +123,8 @@ kubectl -n tenant-root apply -f hr-tenant-team1.yaml
 Cilium network policies in Cozystack v1.0+ always isolate sibling tenants from
 each other — there is no `isolated` field in either the Dashboard form or
 the HelmRelease values. Pods inside a tenant namespace also cannot reach
-`kube-apiserver` by default, or the tenant's own `etcd` when the tenant was
-created with `etcd: true`. To opt a pod into one of those paths, label it
+`kube-apiserver` by default, or the tenant's shared `etcd` service when the
+tenant was created with `etcd: true`. To opt a pod into one of those paths, label it
 with `policy.cozystack.io/allow-to-apiserver: "true"` or
 `policy.cozystack.io/allow-to-etcd: "true"` respectively. See
 [Tenant `isolated` flag removed]({{% ref "/docs/next/operations/upgrades#tenant-isolated-flag-removed" %}})

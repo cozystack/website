@@ -21,7 +21,7 @@ The tutorial will guide you through the following stages:
 1.  Prepare a Cozystack configuration file and apply it
 1.  Configure storage
 1.  Configure networking
-1.  Deploy etcd, ingress and monitoring stack in the root tenant
+1.  Deploy ingress and monitoring stack in the root tenant
 1.  Finalize deployment and access Cozystack dashboard
 
 ## 1. Install the Cozystack Operator
@@ -577,15 +577,17 @@ root-ingress-controller  ClusterIP  10.96.91.83  192.168.100.11,192.168.100.12,1
 
 ### 5.1. Setup Root Tenant Services
 
-Enable `etcd` and `monitoring` for the root tenant:
+Enable `monitoring` for the root tenant:
 
 ```bash
 kubectl patch -n tenant-root tenants.apps.cozystack.io root --type=merge -p '
 {"spec":{
-  "monitoring": true,
-  "etcd": true
+  "monitoring": true
 }}'
 ```
+
+Tenant Kubernetes clusters do not need `etcd` in any tenant: each cluster runs
+[its own etcd]({{% ref "/docs/next/kubernetes/etcd" %}}).
 
 ### 5.2. Check the cluster state and composition
 
@@ -599,9 +601,6 @@ Example output:
 
 ```console
 NAME                                     STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
-data-etcd-0                              Bound    pvc-4cbd29cc-a29f-453d-b412-451647cd04bf   10Gi       RWO            local          <unset>                 2m10s
-data-etcd-1                              Bound    pvc-1579f95a-a69d-4a26-bcc2-b15ccdbede0d   10Gi       RWO            local          <unset>                 115s
-data-etcd-2                              Bound    pvc-907009e5-88bf-4d18-91e7-b56b0dbfb97e   10Gi       RWO            local          <unset>                 91s
 grafana-db-1                             Bound    pvc-7b3f4e23-228a-46fd-b820-d033ef4679af   10Gi       RWO            local          <unset>                 2m41s
 grafana-db-2                             Bound    pvc-ac9b72a4-f40e-47e8-ad24-f50d843b55e4   10Gi       RWO            local          <unset>                 113s
 vmselect-cachedir-vmselect-longterm-0    Bound    pvc-622fa398-2104-459f-8744-565eee0a13f1   2Gi        RWO            local          <unset>                 2m21s
@@ -623,9 +622,6 @@ kubectl get pod -n tenant-root
 example output:
 ```console
 NAME                                           READY   STATUS    RESTARTS       AGE
-etcd-0                                         1/1     Running   0              2m1s
-etcd-1                                         1/1     Running   0              106s
-etcd-2                                         1/1     Running   0              82s
 grafana-db-1                                   1/1     Running   0              119s
 grafana-db-2                                   1/1     Running   0              13s
 grafana-deployment-74b5656d6-5dcvn             1/1     Running   0              90s
