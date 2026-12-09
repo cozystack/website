@@ -501,6 +501,8 @@ This step has two options depending on your available infrastructure:
     Check out the [provider-specific installation]({{% ref "/docs/next/install/providers" %}}) section.
     It may have instructions for your provider, which you can use to deploy a production-ready cluster.
 
+If the root tenant is to run without its own ingress, set `ingress.rootEnabled: false` in the Platform Package, as the [Platform Package reference]({{% ref "/docs/next/operations/configuration/platform-package" %}}) describes, and leave out `"ingress": true` from every `Tenant/root` patch below: at the end of 4.a or 4.b and in 5.1. With the default `true` and no ingress on the root tenant, SeaweedFS in `tenant-root` waits for an ingress-nginx that never comes up.
+
 ### 4.a MetalLB Setup
 
 Cozystack has three types of IP addresses used:
@@ -708,6 +710,8 @@ kubectl patch -n tenant-root tenants.apps.cozystack.io root --type=merge -p '
   "monitoring": true
 }}'
 ```
+
+With `ingress.rootEnabled: false`, drop `"ingress": true` from this patch.
 
 Tenant Kubernetes clusters do not need `etcd` in any tenant: each cluster runs
 [its own etcd]({{% ref "/docs/next/kubernetes/etcd" %}}).
