@@ -158,7 +158,6 @@ The answer carries the account name and the new password:
 ```
 
 This is the only time the password is shown. Store it where the client reads it from, for example with `jq -r .status.password`, before you close the terminal.
-For an account whose engine issues a key pair rather than a password, the answer also carries `accessKeyID`.
 
 Every mint replaces the previous password.
 The API returns as soon as the new password is stored; the application's operator applies it to the engine within seconds, and from then on the previous password is rejected.

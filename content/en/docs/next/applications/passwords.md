@@ -31,7 +31,7 @@ Each conversion is a numbered platform migration in two parts, listed in the sec
 1. Before any application chart changes version, a pre-upgrade hook writes an account Secret for every account of every application of that kind, holding the password the account has today, in the kind's stored format.
    Clients keep logging in through the whole upgrade, and every account shows the origin `Migrated`.
 2. Once the charts have switched, a Job named `cozystack-credentials-migration-<number>` in `cozy-system` waits for each release, then removes the passwords from the Secrets tenants could read.
-   It runs for up to 30 minutes and is removed a week after it finishes.
+   It waits up to 30 minutes for each release to be Ready on the new chart, leaves out a release that is not, and retries the ones left out when its pod restarts. It is removed a week after it finishes.
 
 After the upgrade, mint a new password for every account and move each client to it.
 A `Migrated` password still works, but every tenant user who could read it before the upgrade may know it.
