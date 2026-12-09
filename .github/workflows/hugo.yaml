@@ -1,4 +1,4 @@
-name: Deploy Hugo site to Pages
+name: Site
 
 on:
   pull_request:
@@ -27,7 +27,7 @@ defaults:
 jobs:
   # Build job
   build:
-    name: Build and check (${{ matrix.environment }})
+    name: Build and check (${{ matrix.environment == 'production' && 'published site' || 'preview with next/' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -105,6 +105,7 @@ jobs:
 
   # Deployment job
   deploy:
+    name: Deploy to GitHub Pages
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     permissions:
       pages: write
