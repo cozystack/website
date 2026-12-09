@@ -141,8 +141,7 @@ spec:
     resourcesPreset: nano
     size: 5Gi
     users:
-      user1:
-        password: strongpassword
+      user1: {}
 ```
 
 Apply the manifest using:
@@ -164,7 +163,7 @@ kubectl apply -f postgres.yaml
 Navigate to the **Applications** tab, then find and open the `instaphoto-postgres` application.
 Once the application is installed and ready, you’ll find connection details in the **Application Resources** section of the dashboard.
 
--   The **Secrets** tab contains the database password for each user you defined.
+-   The **Credentials** tab lists each user you defined. Select **Generate password** next to a user to get its password; it is shown only once, so copy it right away. See [Passwords]({{% ref "/docs/next/applications/passwords#get-a-password" %}}) for the command-line way.
 -   The **Services** tab lists the internal service endpoints:
     -   Use `postgres-<name>-ro` to connect to the **read-only replica**.
     -   Use `postgres-<name>-rw` to connect to the **primary (read-write)** instance.
