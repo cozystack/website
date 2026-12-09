@@ -48,9 +48,18 @@ Since tenant `bar` does not have these services, the applications will use the p
 
 Here's how this configuration will be resolved:
 
--   The tenant Kubernetes cluster will store its data in the `bar` tenant's own `etcd` service.
+-   The `etcd` service of tenant `bar` serves workloads in `bar` that need an etcd.
+    The tenant Kubernetes cluster does not use it: it stores its data in an
+    [etcd of its own]({{% ref "/docs/next/kubernetes/etcd" %}}), created in tenant `bar` with the cluster.
 -   All metrics will be collected in the monitoring stack of the parent tenant `foo`.
 -   Access to the applications will be through the common `ingress` deployed in the tenant `root`.
+
+{{% alert color="info" %}}
+Before Cozystack v1.8, a tenant Kubernetes cluster stored its data in the `etcd` service of the nearest tenant with `etcd: true`.
+Clusters created then still do.
+Do not turn off `etcd` on a tenant while such a cluster uses it; see
+[Clusters created before Cozystack v1.8]({{% ref "/docs/next/kubernetes/etcd#clusters-created-before-cozystack-v18" %}}).
+{{% /alert %}}
 
 ![tenant services](./tenants2.png)
 
@@ -61,15 +70,16 @@ Every tenant namespace is isolated from its siblings by Cilium network
 policies installed automatically by the `tenant` chart. There is no
 per-tenant opt-out: the previous `isolated` field was removed in
 Cozystack v1.0. Pods inside a tenant namespace also cannot reach
-`kube-apiserver` by default, or the tenant's own `etcd` when the tenant
-was created with `etcd: true` — they need to opt in with one of two pod
-labels:
+`kube-apiserver` by default, or the tenant's shared `etcd` service when
+the tenant was created with `etcd: true` — they need to opt in with one
+of two pod labels:
 
 -   `policy.cozystack.io/allow-to-apiserver: "true"` — reach the
     in-cluster Kubernetes API (for operators, dashboards, etc.).
 -   `policy.cozystack.io/allow-to-etcd: "true"` — reach the tenant's
-    own etcd (only applicable when the tenant was created with
-    `etcd: true`).
+    shared etcd service (only applicable when the tenant was created with
+    `etcd: true`). It does not open the etcd of a tenant Kubernetes
+    cluster, which admits only that cluster's own components.
 
 See [Tenant `isolated` flag removed]({{% ref "/docs/next/operations/upgrades#tenant-isolated-flag-removed" %}})
 in the upgrade notes for a full worked example.
