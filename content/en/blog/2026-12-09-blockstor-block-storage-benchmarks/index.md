@@ -1,5 +1,5 @@
 ---
-title: "Benchmarking block storage backends for SAN and local storage"
+title: "Benchmarking thin block storage backends for SAN and local storage"
 slug: "blockstor-block-storage-benchmarks"
 date: 2026-12-09
 author: "Andrei Kvapil"
