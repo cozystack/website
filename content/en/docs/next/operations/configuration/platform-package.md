@@ -128,6 +128,7 @@ Multus is installed by default on `isp-full` and `isp-full-generic`, unless `bun
 | `authentication.oidc.keycloakExtraRedirectUri` | `""` | Additional redirect URI for Keycloak OIDC client. |
 | `authentication.oidc.realmName` | `"cozy"` | Name of the Keycloak realm that holds the Cozystack clients and the cluster-admin roles. `keycloak-configure` creates the realm under this name, and the dashboard, linstor-gui, the generated kubeconfig and the derived `keycloakInternalUrl` point at `/realms/<realmName>`. The OIDC issuer of the management cluster's API server is configured outside this Package, through the talm `oidcIssuerUrl`, and must name the same realm, or the tokens issued here are rejected. The value must be a quoted string of letters, digits, `.`, `_` and `-` that starts with a letter or digit, and `master` is refused because that realm holds the Keycloak super-admin; any other value fails the platform render. Set it at install time. Changing it on a running cluster does not rename the realm: a new, empty realm is created under the new name and every account, session and client in the old one is left behind. |
 | `authentication.oidc.keycloakInternalUrl` | `null` | Internal URL for backend-to-backend requests to Keycloak. The dashboard's oauth2-proxy skips OIDC discovery and sends token, JWKS, userinfo and logout requests to this URL, while browser redirects keep the external URL. Left unset, it is derived from `realmName` as `http://keycloak-http.cozy-keycloak.svc:8080/realms/<realmName>`. An empty string `""` restores full OIDC discovery against the external issuer. Any other value is used as is, so an explicit URL has to name the same realm as `realmName`. |
+| `authentication.oidc.keycloakTruststores` | `[]` | Additional CA certificates for the Keycloak server, used when Keycloak connects over TLS to an LDAPS directory, an external identity provider or an SMTP server signed by a private CA. Each entry sets `configMapName` or `secretName` (one of them) and an optional `key` (default `ca.crt`) of an object that must already exist in `cozy-keycloak`. Trust applies to the whole server, across all realms. Keycloak reads the files at startup, so restart it after changing an object's contents. Ignored when `authentication.oidc.enabled` is `false`. See [Connecting Active Directory or LDAP][oidc-ldap]. |
 
 #### Gateway
 
@@ -308,5 +309,6 @@ These fields are managed automatically by the Cozystack operator and should not 
 [overwrite-parameters]: {{% ref "/docs/next/operations/configuration/components#overwriting-component-parameters" %}}
 [Resource Management]: {{% ref "/docs/next/guides/resource-management#cpu-allocation-ratio" %}}
 [oidc]: {{% ref "/docs/next/operations/oidc" %}}
+[oidc-ldap]: {{% ref "/docs/next/operations/oidc/ldap" %}}
 [telemetry]: {{% ref "/docs/next/operations/configuration/telemetry" %}}
 [kube-ovn]: https://kubeovn.github.io/docs/en/guide/subnet/#join-subnet
