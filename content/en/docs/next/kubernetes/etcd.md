@@ -30,7 +30,8 @@ For a `Kubernetes` application named `<name>` in the tenant namespace `<namespac
 | --- | --- |
 | `EtcdCluster`, managed by the Cozystack [etcd-operator](https://github.com/cozystack/etcd-operator) | `kubernetes-<name>-etcd` |
 | Member pods and their volumes | `kubernetes-<name>-etcd-<random suffix>`, volume `data-<member pod name>` |
-| Client Service, used by the control plane | `kubernetes-<name>-etcd-client` |
+| Headless Service, the endpoint of the `DataStore` the control plane uses | `kubernetes-<name>-etcd` |
+| Client Service | `kubernetes-<name>-etcd-client` |
 | TLS Secrets, issued by cert-manager | `kubernetes-<name>-etcd-ca-tls`, `-client-tls`, `-server-tls`, `-peer-tls`, `-peer-ca-tls` |
 | Kamaji `DataStore`, cluster-scoped | `<namespace>.kubernetes-<name>`, shortened with a hash past 63 characters |
 | Defragmentation `CronJob` | `kubernetes-<name>-etcd-defrag`, shortened with a hash past 52 characters |
@@ -152,9 +153,7 @@ Whether a cluster gets its own etcd is decided by the `DataStore` its running co
 -   **Changing `etcd` on a tenant no longer moves clusters.**
     Before v1.8, turning on `etcd` for a tenant moved the clusters below it to that tenant's new etcd.
     Now existing clusters stay on their `DataStore`, and new clusters get their own etcd whatever the tenant's setting.
--   **A cluster that was waiting for an etcd starts.**
-    A cluster created in a tenant where no tenant above it had `etcd: true` never got a control plane.
-    It gets its own etcd on its next reconcile and starts.
+-   **A cluster that never started stays down.** Before v1.8, a cluster created while no tenant above it had `etcd: true` still got a control plane naming the `DataStore` `tenant-root`, which did not exist. It keeps that `DataStore` after the upgrade and still does not start, and migration 63 lists it with no endpoints. Delete it and create it again: it holds no state, and the new cluster gets its own etcd.
 
 ### Find the clusters on a shared etcd
 
@@ -170,7 +169,7 @@ kubectl get kamajicontrolplanes.controlplane.cluster.x-k8s.io -A \
 ```
 
 A `DataStore` named `<namespace>.kubernetes-<name>` is the cluster's own etcd.
-A `DataStore` named after a tenant namespace, such as `tenant-root`, is that tenant's shared `etcd` service.
+A `DataStore` named after a tenant namespace, such as `tenant-root`, is that tenant's shared `etcd` service, if it exists: a `DataStore` that `kubectl get datastores.kamaji.clastix.io` does not list belongs to a cluster that never started.
 
 ### Keep the shared etcd while clusters use it
 

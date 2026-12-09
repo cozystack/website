@@ -49,7 +49,7 @@ ETCD=kubernetes-demo-etcd
     ```
 
 1.  Allow the deletion of the member, then delete it.
-    The operator refuses to delete a member without the annotation, because the deletion discards the member's volume.
+    The annotation marks the deletion as deliberate, since deleting a member discards its volume. Cozystack does not install the admission policy that enforces it, so a deletion without the annotation is not refused: check the member name before you run the command.
 
     ```bash
     MEMBER=<member pod name>
