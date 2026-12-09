@@ -5,7 +5,7 @@ description: "Free PaaS platform and framework for building clouds"
 taxonomyCloud: []
 cascade:
   type: docs
-weight: 70
+weight: 80
 ---
 
 Cozystack is a free PaaS platform and framework for building clouds
