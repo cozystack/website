@@ -19,3 +19,36 @@
   }
 </script>
 {{ end }}
+
+{{- /* Page-wide tab switching for tab sets that opt in with `sync`.
+       Clicking "Blockstor" in one set selects it in every other set on
+       the page, so an operator picks their storage backend once and the
+       whole runbook follows. The choice is deliberately not stored: every
+       visit opens on the first tab, the default backend, so a reader who
+       once looked at the experimental one does not get it preselected
+       on the next install. */ -}}
+<script type="text/javascript">
+(function () {
+  function label(a) { return (a.textContent || "").trim(); }
+
+  function selectAll(group, want, origin) {
+    document.querySelectorAll('ul[data-tab-sync="' + group + '"]').forEach(function (ul) {
+      ul.querySelectorAll("a.nav-link").forEach(function (a) {
+        if (a !== origin && label(a) === want && !a.classList.contains("active")) {
+          new bootstrap.Tab(a).show();
+        }
+      });
+    });
+  }
+
+  document.querySelectorAll("ul[data-tab-sync]").forEach(function (ul) {
+    var group = ul.getAttribute("data-tab-sync");
+
+    ul.querySelectorAll("a.nav-link").forEach(function (a) {
+      a.addEventListener("shown.bs.tab", function () {
+        selectAll(group, label(a), a);
+      });
+    });
+  });
+})();
+</script>

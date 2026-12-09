@@ -141,8 +141,7 @@ spec:
     resourcesPreset: nano
     size: 5Gi
     users:
-      user1:
-        password: strongpassword
+      user1: {}
 ```
 
 Apply the manifest using:
@@ -164,7 +163,7 @@ kubectl apply -f postgres.yaml
 Navigate to the **Applications** tab, then find and open the `instaphoto-postgres` application.
 Once the application is installed and ready, you’ll find connection details in the **Application Resources** section of the dashboard.
 
--   The **Secrets** tab contains the database password for each user you defined.
+-   The **Credentials** tab lists each user you defined. Select **Generate password** next to a user to get its password; it is shown only once, so copy it right away. See [Passwords]({{% ref "/docs/next/applications/passwords#get-a-password" %}}) for the command-line way.
 -   The **Services** tab lists the internal service endpoints:
     -   Use `postgres-<name>-ro` to connect to the **read-only replica**.
     -   Use `postgres-<name>-rw` to connect to the **primary (read-write)** instance.
@@ -257,10 +256,10 @@ kubectl -n tenant-team1 get secret redis-instaphoto-auth
 The nested Kubernetes cluster is created in the same way as the database and cache.
 However, there are a few important additional points to consider:
 
--   **`etcd` must be enabled in the tenant**<br/>
-    The `etcd` service is required to run a nested Kubernetes cluster and can only be enabled by a Cozystack administrator.
 -   **Verify your quota.**<br/>
     Ensure your tenant has enough CPU, RAM, and disk resources to create and run a cluster.
+    Besides its nodes, each cluster runs its own etcd in your tenant: by default three members, each with limits of 1 CPU and 512Mi RAM and a 4Gi volume.
+    See [etcd of a tenant Kubernetes cluster]({{% ref "/docs/next/kubernetes/etcd" %}}).
 -   **Choose an appropriate instance preset.**<br/>
     Avoid selecting presets that are too small. A Kubernetes node consumes approximately 2.5 GB of RAM just for system components.
     For example, if you select a 4 GB RAM preset, only about 1.5 GB will be available for your actual workloads.

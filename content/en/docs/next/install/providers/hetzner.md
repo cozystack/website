@@ -438,14 +438,13 @@ Follow the [Storage configuration guide]({{% ref "/docs/next/getting-started/ins
 
 ### 3.4. Start Services in the Root Tenant
 
-Set up the basic services ( `etcd`, `monitoring`, and `ingress`) in the root tenant:
+Set up the basic services (`monitoring` and `ingress`) in the root tenant:
 
 ```bash
 kubectl patch -n tenant-root tenants.apps.cozystack.io root --type=merge -p '
 {"spec":{
   "ingress": true,
-  "monitoring": true,
-  "etcd": true
+  "monitoring": true
 }}'
 ```
 

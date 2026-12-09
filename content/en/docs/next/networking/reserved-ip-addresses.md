@@ -90,7 +90,7 @@ spec:
 - `reclaimPolicy: Retain` keeps an address `Released` after its claim is deleted. `Delete` returns it to the pool at once.
 - `releaseDelay` returns a `Released` address to `Available` after that long. Without it, a `Released` address stays until an admin deletes it or clears its `spec.claimRef`.
 
-The driver reports a refused pool (missing, auto-assigning, or named by another class) as a `PoolRefused` event on the class. A pool that sets `serviceAllocation` must admit `cozy-metallb-iad` and every namespace whose Services name claims of the class; the driver does not check this.
+The driver reports on every class it serves in the class's status: `status.loadBalancerClass` is the `spec.loadBalancerClass` a Service consuming a claim of the class must carry (empty in Cozystack, the cluster's default implementation), and the `Accepted` condition says whether the class can be served. A refused pool (missing, auto-assigning, or named by another class) sets `Accepted` to False with reason `PoolRefused`, and the same reason is reported as an event on the class. Consumers that create Services for a class, auto-claim included, wait for `Accepted`; `kubectl get ipaddressclass` shows it in a column. A pool that sets `serviceAllocation` must admit `cozy-metallb-iad` and every namespace whose Services name claims of the class; the driver does not check this.
 
 Classes are not scoped per tenant, in the same way that StorageClasses are not: any tenant that can create claims can claim from any class.
 
@@ -119,7 +119,7 @@ kubectl -n tenant-example get ipaddressclaim web -o jsonpath='{.status.addresses
 
 A claim is `Pending` until every requested family is bound, then `Bound`.
 
-To attach the address, a `LoadBalancer` Service in the same namespace names the claim with the annotation `local.sdn.cozystack.io/ip-address-claim: web`. Removing the annotation detaches the address again, and the claim keeps it reserved. Tenants do not create Services in their namespace directly. The path that works today is a tenant Kubernetes cluster: its cloud provider copies a guest `LoadBalancer` Service's annotations onto the Service it creates in the tenant namespace, so the annotation goes on the guest Service. Managed applications do not expose the annotation yet.
+To attach the address, a `LoadBalancer` Service in the same namespace names the claim with the annotation `local.sdn.cozystack.io/ip-address-claim: web`. Removing the annotation detaches the address again, and the claim keeps it reserved. Tenants do not create Services in their namespace directly. The path that works today is a tenant Kubernetes cluster: its cloud provider copies a guest `LoadBalancer` Service's annotations onto the Service it creates in the tenant namespace, so the annotation goes on the guest Service. A managed application's Services get a reserved address through an [`EndpointAttachment`]({{% ref "/docs/next/networking/endpoint-attachments" %}}) instead, which renders the annotated Service on the tenant's behalf.
 
 ### Auto-claim
 
@@ -166,8 +166,8 @@ The same block takes `allowedUsernames` and `allowedGroups` to exempt further pr
 
 The two controller images are published by their own projects under `ghcr.io/cozystack/<name>`, outside the `ghcr.io/cozystack/cozystack/` repositories that Cozystack's release tooling retags and mirrors. A cluster that pulls through a mirror must copy them itself. The references shipped with the packages are:
 
-- `ghcr.io/cozystack/address-controller:main-90e65ca@sha256:74e4c7cf63f730ebe61527fdcd2b06e1bca2c383a66522dd4734aab9e66a9331`
-- `ghcr.io/cozystack/metallb-iad:main-1faf937@sha256:a2a8b05a887f9f28927d75f8b57e264be40e8770d0177798b4f06a0f69c3e793`
+- `ghcr.io/cozystack/address-controller:0.3.0@sha256:c9d1a0a7b2ce74ae8abda4b5c6d67fdd65e4eb035b6ccec9f224e0efc1a47a24`
+- `ghcr.io/cozystack/metallb-iad:0.3.0@sha256:f4b2484b28432172ee5b1037805be4fd1ba4c6d80a9d21d7869f4cba7eae6530`
 
 Mirror them by digest, and point the packages at the mirror through the `image` value of each component (`address-controller.image` on `cozystack.address-controller`, `metallb-iad.image` on `cozystack.metallb-iad`).
 
