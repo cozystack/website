@@ -322,6 +322,10 @@ params:
         url: https://www.youtube.com/@cozystack
         icon: fab fa-youtube
         desc: Talks, demos and release walkthroughs.
+      - name: Bluesky
+        url: https://bsky.app/profile/cozystack.io
+        icon: fab fa-bluesky
+        desc: Project news, releases and events.
       - name: Community meetings
         url: https://calendar.google.com/calendar?cid=ZTQzZDIxZTVjOWI0NWE5NWYyOGM1ZDY0OWMyY2IxZTFmNDMzZTJlNjUzYjU2ZGJiZGE3NGNhMzA2ZjBkMGY2OEBncm91cC5jYWxlbmRhci5nb29nbGUuY29t
         icon: fas fa-calendar-days

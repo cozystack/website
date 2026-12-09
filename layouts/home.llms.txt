@@ -55,6 +55,7 @@ Apache License, Version 2.0. See https://github.com/cozystack/cozystack/blob/mai
 
 - [Slack channel #cozystack](https://kubernetes.slack.com/archives/C06L3CPRVN1) on Kubernetes Slack ([invite](https://slack.kubernetes.io))
 - [Telegram community](https://t.me/cozystack)
+- [Bluesky @cozystack.io](https://bsky.app/profile/cozystack.io): Project news, releases and events
 - [Community meeting calendar](https://cozystack.io/community)
 - [Blog](https://cozystack.io/blog/): Release announcements, technical deep-dives
 

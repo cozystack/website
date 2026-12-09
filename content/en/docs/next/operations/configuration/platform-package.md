@@ -94,12 +94,17 @@ spec:
 | Value | Default | Description |
 | --- | --- | --- |
 | `networking.clusterDomain` | `"cozy.local"` | Internal cluster domain name. |
-| `networking.podCIDR` | `"10.244.0.0/16"` | The pod subnet used by Pods to assign IPs. Used by Kube-OVN only: ignored on `isp-hosted` and the slim variants. On the Kube-OVN variants its last /21 is reserved for the router and Gateway API Ingress addresses of Cilium and Kube-OVN does not hand it out, so it needs a prefix of /20 or shorter. Each node takes a /29 of that /21, which caps these variants at 256 nodes. |
+| `networking.podCIDR` | `"10.244.0.0/16"` | The pod subnet used by Pods to assign IPs. Used by Kube-OVN only: ignored on `isp-hosted` and the slim variants. On the Kube-OVN variants its last /21 is reserved for the router and Gateway API Ingress addresses of Cilium and Kube-OVN does not hand it out, so it needs a prefix of /20 or shorter. Each node takes a /29 of that /21, which caps these variants at 256 nodes. The cozyplane networking variant also reads it, as the pod supernet it masquerades and keeps VPCs out of; the /20 limit does not apply there. |
 | `networking.podGateway` | `"10.244.0.1"` | The gateway address for the pod subnet. Kube-OVN only. |
-| `networking.serviceCIDR` | `"10.96.0.0/16"` | The service subnet used by Services to assign IPs. Kube-OVN only. |
+| `networking.serviceCIDR` | `"10.96.0.0/16"` | The service subnet used by Services to assign IPs. Read by Kube-OVN and by the cozyplane networking variant, which keeps VPCs out of it. |
+| `networking.clusterDNS` | `""` | Cluster DNS ClusterIP, used only by the cozyplane networking variant: it is the one cluster-internal address a VPC can reach. Empty derives it from `networking.serviceCIDR` as the network address plus 10, the kubeadm convention. A `serviceCIDR` that is not IPv4 cannot be derived from, so set this explicitly there. |
 | `networking.joinCIDR` | `"100.64.0.0/16"` | The `join` subnet for network communication between the Node and Pod. Follow the [kube-ovn] documentation to learn more. Kube-OVN only. |
 | `networking.kubeovn.MASTER_NODES` | `""` | Comma-separated list of KubeOVN master node IPs. By default, KubeOVN uses `lookup` to find control-plane nodes by label `node-role.kubernetes.io/control-plane`. On fresh clusters, lookup may return empty results. Set this to override. |
 | `networking.encryption.enabled` | `false` | Opt-in encryption of pod-to-pod traffic that crosses nodes, at the network layer and whether or not the workload speaks TLS. On `isp-full` and `isp-full-generic`, where Kube-OVN owns the datapath, it turns on Kube-OVN IPsec for the Geneve overlay; Kube-OVN provisions the IPsec CA and the per-node certificates itself through the Kubernetes CSR API, so no cert-manager setup is needed. `isp-slim` and `isp-slim-generic` refuse it and fail the platform render, because their Cilium-only datapath has no encryption wiring yet. On `isp-hosted` and `isp-hosted-slim`, where Cozystack does not manage the CNI, it has no effect. Traffic between pods on the same node is not tunneled and stays unencrypted. The ESP overhead lowers the effective MTU, so east-west throughput drops and latency rises, most for high-bandwidth flows. Turning it on for an existing cluster rolls out the CNI components. It complements TLS on exposed endpoints and does not replace it: no external client and no tenant certificate is involved. |
+| `networking.stageCniPlugins` | unset (on when Multus is installed) | When the Multus package is installed, stages reference CNI plugins (`bridge`, `macvlan`, `ipvlan` and others) from its image into `/opt/cni/bin` on each node. Set `false` if another tool manages that directory. Accepted spellings are `true`/`yes`/`on`/`1` and `false`/`no`/`off`/`0`. Plugins are rewritten whenever the Multus pod is recreated. See the variant and validation scope below. |
+| `networking.multus.resources` | unset | When the Multus package is installed, merges resources for its `kube-multus` container over the chart defaults: requests of `100m` CPU and `100Mi` memory, a `4Gi` memory limit and no CPU limit. Unset keeps those defaults. The Multus chart requires a memory limit and a memory request. See the variant and validation scope below. |
+
+Multus is installed by default on `isp-full` and `isp-full-generic`, unless `bundles.disabledPackages` includes `cozystack.multus`. On `isp-slim` and `isp-slim-generic`, it must also be listed in `bundles.enabledPackages`. It is not installed on hosted variants or with cozyplane networking. In the full/slim branches that support Multus, invalid `networking.stageCniPlugins` spellings or a non-map `networking.multus.resources` fail the platform render even if the package is disabled: values are validated before package enablement is checked. Hosted and cozyplane branches do not evaluate these settings.
 
 #### Bundles
 
@@ -107,6 +112,7 @@ spec:
 | --- | --- | --- |
 | `bundles.system.enabled` | `false` | Enable the system bundle. Managed by the operator based on `spec.variant`. |
 | `bundles.system.variant` | `"isp-full"` | System bundle variant. Options: `isp-full`, `isp-full-generic`, `isp-hosted`, `isp-slim`, `isp-slim-generic`, `isp-hosted-slim`. Managed by the operator based on `spec.variant`. |
+| `bundles.system.networkingVariant` | `"kubeovn-cilium"` | CNI of the `isp-full` variant. `kubeovn-cilium` runs Kube-OVN with Cilium. `cozyplane` is **experimental** and replaces Kube-OVN, Cilium and kube-proxy with the cozyplane eBPF CNI; see [Variants → Networking variant]({{% ref "/docs/next/operations/configuration/variants#networking-variant" %}}). Any value other than `kubeovn-cilium` on a variant other than `isp-full` fails the platform render. |
 | `bundles.iaas.enabled` | `false` | Enable the IaaS bundle. Managed by the operator based on `spec.variant`. |
 | `bundles.paas.enabled` | `false` | Enable the PaaS bundle. Managed by the operator based on `spec.variant`. |
 | `bundles.naas.enabled` | `false` | Enable the NaaS bundle. Managed by the operator based on `spec.variant`. |
@@ -276,6 +282,12 @@ kubernetesWorkerImage:
       version: "<talos version>"
 ```
 
+#### Application defaults
+
+| Value | Default | Description |
+| --- | --- | --- |
+| `applicationDefaults` | `{}` | Values every new application of a kind starts from, keyed by the plural of its ApplicationDefinition, for example `postgreses` or `kubernetesnodeses`. The API merges an entry into the spec of an application when it is created, under the values the user submitted, and saves the result with the application. Applications that already exist are not changed. See [Application defaults][application-defaults] for the merge rules and how to check an entry. |
+
 #### Internal fields
 
 These fields are managed automatically by the Cozystack operator and should not be modified manually.
@@ -290,6 +302,7 @@ These fields are managed automatically by the Cozystack operator and should not 
 | `migrations.image` | — | Container image used for running platform migrations. |
 | `migrations.targetVersion` | — | Target migration version number. |
 
+[application-defaults]: {{% ref "/docs/next/operations/configuration/application-defaults" %}}
 [enable-disable]: {{% ref "/docs/next/operations/configuration/components#enabling-and-disabling-components" %}}
 [overwrite-parameters]: {{% ref "/docs/next/operations/configuration/components#overwriting-component-parameters" %}}
 [Resource Management]: {{% ref "/docs/next/guides/resource-management#cpu-allocation-ratio" %}}
