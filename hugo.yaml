@@ -156,9 +156,14 @@ languages:
     languageName: English
     languageCode: en
     weight: 1
-    # html and rss are the Hugo defaults; llms adds /llms.txt (see outputFormats).
+    # html and rss are the Hugo defaults; llms adds /llms.txt and markdown adds
+    # an index.md beside every page (see outputFormats).
     outputs:
-      home: [html, rss, llms]
+      home: [html, rss, llms, markdown]
+      page: [html, markdown]
+      section: [html, rss, markdown]
+      taxonomy: [html, rss, markdown]
+      term: [html, rss, markdown]
     params:
       time_format_default: 2006-01-02
       time_format_blog: 2006-01-02
@@ -228,6 +233,13 @@ outputFormats:
     baseName: llms
     isPlainText: true
     notAlternative: true
+  # <page>/index.md: the Markdown source of each English page, with its
+  # shortcodes rendered, from layouts/all.markdown.md. Coding agents fetch it
+  # instead of the HTML; the page head links it as rel="alternate".
+  markdown:
+    mediaType: text/markdown
+    baseName: index
+    isPlainText: true
 
 
 params:
