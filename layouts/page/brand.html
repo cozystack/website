@@ -1,0 +1,298 @@
+{{- /* /brand/ "Brand guide": the public cut of the Cozystack brand book 2026,
+       laid out like a bank's logo guide: the PDF guide, logo files in three
+       formats, the logo family, usage rules, colour, the circuit pattern and
+       the typeface. Copy and values: data/brand.yaml. Files:
+       static/downloads/brand/ (hack/generate_brand_assets.py). Styles:
+       assets/scss/redesign/_brand.scss. Linked from the footer. */ -}}
+{{ define "main" }}
+{{- $d := site.Data.brand -}}
+{{- $files := $d.files -}}
+{{- /* The logo artwork is the path of assets/icons/logo.svg (the navbar
+       logo). It shares the coordinates of the exported files (1352 × 453),
+       where the lockup sits at 108,113 and measures 1137 × 227. */ -}}
+{{- $logoD := replaceRE `(?s)^.*\sd="([^"]+)".*$` "$1" (resources.Get "icons/logo.svg").Content -}}
+{{- $lockup := "108 113 1137 227" -}}
+{{- $sizes := dict "cozystack-horizontal" (slice 1352 453) "cozystack-stacked" (slice 900 453) "cozystack-icon" (slice 400 400) -}}
+<div class="cz-brand">
+
+  {{- /* ---- Hero: logo, title, lead, contents and the PDF guide ---- */}}
+  <section class="cz-brand-hero" aria-labelledby="brand-title">
+    <div class="container cz-brand-hero__inner">
+      <div class="cz-brand-hero__intro">
+        <svg class="cz-brand-hero__logo" viewBox="{{ $lockup }}" role="img" aria-label="Cozystack"><path d="{{ $logoD }}"/></svg>
+        <h1 class="cz-brand-hero__title" id="brand-title">{{ $d.title }}</h1>
+        <p class="cz-brand-hero__lead">{{ partial "brand/nobr.html" $d.lead }}</p>
+        <nav class="cz-brand-toc" aria-label="On this page">
+          {{- range slice $d.logo $d.family $d.usage $d.colour $d.pattern $d.type }}
+          <a href="#{{ .id }}">{{ .title }}</a>
+          {{- end }}
+        </nav>
+      </div>
+      {{- with $d.guide }}
+      <div class="cz-brand-guide">
+        <span class="cz-brand-guide__file" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8M10 9H8"/></svg>
+          <span>PDF</span>
+        </span>
+        <h2 class="cz-brand-guide__title">{{ .title }}</h2>
+        <p class="cz-brand-guide__meta">{{ .meta }}</p>
+        <a class="cz-btn cz-btn--dark" href="{{ $files }}{{ .file }}" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 10l5 5 5-5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
+          {{- .button -}}
+        </a>
+      </div>
+      {{- end }}
+    </div>
+  </section>
+
+  {{- /* ---- Logo: the approved colour versions, each in three formats ---- */}}
+  {{- with $d.logo }}
+  {{- $formats := .formats }}
+  <section class="cz-brand-section" id="{{ .id }}" aria-labelledby="{{ .id }}-title">
+    <div class="container">
+      <div class="cz-brand-head">
+        <h2 class="cz-section-title" id="{{ .id }}-title">{{ .title }}</h2>
+        <p class="cz-brand-head__intro">{{ partial "brand/nobr.html" .intro }}</p>
+      </div>
+      <ul class="cz-versions" role="list">
+        {{- range .versions }}
+        <li class="cz-brand-card cz-version">
+          <img class="cz-version__img" src="{{ $files }}{{ .file }}.svg" width="1352" height="453" alt="Cozystack logo, {{ lower .name }}" loading="lazy" decoding="async">
+          <div class="cz-version__body">
+            <h3 class="cz-brand-card__title">{{ .name }}</h3>
+            <p>{{ partial "brand/nobr.html" .text }}</p>
+            {{ partial "brand/formats.html" (dict "files" $files "file" .file "formats" $formats "label" .name) }}
+          </div>
+        </li>
+        {{- end }}
+      </ul>
+      {{- with .pack }}
+      <div class="cz-brand-pack">
+        <a class="cz-btn cz-btn--dark" href="{{ $files }}{{ .file }}" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 10l5 5 5-5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
+          {{- .button -}}
+        </a>
+        <p>{{ partial "brand/nobr.html" .note }}</p>
+      </div>
+      {{- end }}
+    </div>
+  </section>
+  {{- end }}
+
+  {{- /* ---- Logo family: horizontal, stacked, icon; black and white ---- */}}
+  {{- with $d.family }}
+  {{- $formats := $d.logo.formats }}
+  {{- $colours := .colours }}
+  <section class="cz-brand-section cz-brand-section--muted" id="{{ .id }}" aria-labelledby="{{ .id }}-title">
+    <div class="container">
+      <div class="cz-brand-head">
+        <h2 class="cz-section-title" id="{{ .id }}-title">{{ .title }}</h2>
+        <p class="cz-brand-head__intro">{{ partial "brand/nobr.html" .intro }}</p>
+      </div>
+      <ul class="cz-family" role="list">
+        {{- range .items }}
+        {{- $item := . }}
+        {{- $wh := index $sizes .file }}
+        <li class="cz-brand-card cz-member">
+          <div class="cz-member__art cz-member__art--{{ lower .name }}">
+            <img src="{{ $files }}{{ .file }}-black.svg" width="{{ index $wh 0 }}" height="{{ index $wh 1 }}" alt="Cozystack {{ lower .name }} logo" loading="lazy" decoding="async">
+          </div>
+          <span class="cz-chip">{{ .kind }}</span>
+          <h3 class="cz-brand-card__title">{{ .name }}</h3>
+          <p>{{ partial "brand/nobr.html" .text }}</p>
+          <div class="cz-member__files">
+            {{- range $colours }}
+            {{ partial "brand/formats.html" (dict "files" $files "file" (printf "%s-%s" $item.file .suffix) "formats" $formats "label" (printf "%s, %s" $item.name (lower .name)) "tag" .name) }}
+            {{- end }}
+          </div>
+        </li>
+        {{- end }}
+      </ul>
+    </div>
+  </section>
+  {{- end }}
+
+  {{- /* ---- Using the logo: clear space, minimum size, misuse, the name ---- */}}
+  {{- with $d.usage }}
+  <section class="cz-brand-section" id="{{ .id }}" aria-labelledby="{{ .id }}-title">
+    <div class="container">
+      <div class="cz-brand-head">
+        <h2 class="cz-section-title" id="{{ .id }}-title">{{ .title }}</h2>
+      </div>
+      <div class="cz-usage">
+        <div class="cz-brand-card cz-clear">
+          {{- /* The frame of the exported horizontal file (1352 × 453): the
+                 lockup box, and half its height (113) on every side. */}}
+          <svg class="cz-clear__art" viewBox="-40 -40 1432 533" role="img" aria-label="Clear space: half the lockup height on every side of the logo">
+            <rect class="cz-clear__zone" x="0" y="0" width="1352" height="453" rx="4"/>
+            <rect class="cz-clear__box" x="108" y="113" width="1137" height="227"/>
+            <g class="cz-clear__half">
+              <rect x="0" y="170" width="108" height="113"/><text x="54" y="244">½</text>
+              <rect x="1245" y="170" width="107" height="113"/><text x="1298.5" y="244">½</text>
+              <rect x="619.5" y="0" width="113" height="113"/><text x="676" y="74">½</text>
+              <rect x="619.5" y="340" width="113" height="113"/><text x="676" y="414">½</text>
+            </g>
+            <path class="cz-clear__logo" d="{{ $logoD }}"/>
+          </svg>
+          <div class="cz-clear__copy">
+            <h3 class="cz-brand-card__title">{{ .clear.title }}</h3>
+            <p>{{ partial "brand/nobr.html" .clear.text }}</p>
+          </div>
+        </div>
+        {{- with .sizes }}
+        <div class="cz-brand-card cz-sizes">
+          <h3 class="cz-brand-card__title">{{ .title }}</h3>
+          <dl class="cz-sizes__list">
+            <div><dt>{{ .min.label }}</dt><dd>{{ .min.value }}</dd></div>
+          </dl>
+          <p class="cz-sizes__below">{{ .below }}</p>
+          <p class="cz-sizes__subhead">{{ .in_use_title }}</p>
+          <dl class="cz-sizes__list cz-sizes__list--small">
+            {{- range .in_use }}
+            <div><dt>{{ .label }}</dt><dd>{{ .value }}</dd></div>
+            {{- end }}
+          </dl>
+        </div>
+        {{- end }}
+      </div>
+
+      {{- with .misuse }}
+      {{- $retired := (resources.Get "icons/brand/wordmark-2024.svg").Content }}
+      <div class="cz-misuse">
+        <div class="cz-misuse__head">
+          <h3 class="cz-brand-card__title">{{ .title }}</h3>
+          <p>{{ .intro }}</p>
+        </div>
+        <ul class="cz-misuse__grid" role="list">
+          {{- range .items }}
+          <li class="cz-misuse__item">
+            <div class="cz-misuse__art cz-misuse__art--{{ .art }}" aria-hidden="true">
+              {{- if eq .art "retired" }}{{ $retired | safeHTML }}
+              {{- else if eq .art "gradient" }}<svg viewBox="{{ $lockup }}"><defs><linearGradient id="cz-misuse-gradient" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#00A3FF"/><stop offset="1" stop-color="#661BE1"/></linearGradient></defs><path d="{{ $logoD }}" fill="url(#cz-misuse-gradient)"/></svg>
+              {{- else if eq .art "outsize" }}<span class="cz-misuse__sponsor"></span><svg viewBox="{{ $lockup }}"><path d="{{ $logoD }}"/></svg>
+              {{- else }}<svg viewBox="{{ $lockup }}"><path d="{{ $logoD }}"/></svg>{{ end -}}
+            </div>
+            <p class="cz-misuse__label"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>{{ .label }}</p>
+          </li>
+          {{- end }}
+        </ul>
+      </div>
+      {{- end }}
+
+      {{- with .name }}
+      <div class="cz-brand-name">
+        <h3 class="cz-brand-card__title">{{ .title }}</h3>
+        {{- range .lines }}
+        <p>{{ partial "brand/nobr.html" . }}</p>
+        {{- end }}
+        <p class="cz-brand-name__tm">{{ .trademark }} <a href="{{ .trademark_link.url }}" target="_blank" rel="noopener">{{ .trademark_link.label }}</a></p>
+      </div>
+      {{- end }}
+    </div>
+  </section>
+  {{- end }}
+
+  {{- /* ---- Colour: core, interface greys, the one accent ---- */}}
+  {{- with $d.colour }}
+  {{- $copy := .copy }}
+  <section class="cz-brand-section cz-brand-section--muted" id="{{ .id }}" aria-labelledby="{{ .id }}-title" data-copied="{{ .copied }}">
+    <div class="container">
+      <div class="cz-brand-head">
+        <h2 class="cz-section-title" id="{{ .id }}-title">{{ .title }}</h2>
+        <p class="cz-brand-head__intro">{{ partial "brand/nobr.html" .intro }}</p>
+      </div>
+      <ul class="cz-palette" role="list">
+        {{- range .core }}{{ partial "brand/swatch.html" (dict "c" . "copy" $copy) }}{{ end }}
+      </ul>
+      <h3 class="cz-brand-subhead">{{ .greys_title }}</h3>
+      <ul class="cz-palette cz-palette--greys" role="list">
+        {{- range .greys }}{{ partial "brand/swatch.html" (dict "c" . "copy" $copy "small" true) }}{{ end }}
+      </ul>
+      {{- with .accent }}
+      <div class="cz-accent">
+        <div class="cz-accent__copy">
+          <h3 class="cz-brand-subhead">{{ .title }}</h3>
+          <p>{{ partial "brand/nobr.html" .intro }}</p>
+        </div>
+        <ul class="cz-palette cz-palette--accent" role="list">
+          {{ partial "brand/swatch.html" (dict "c" .swatch "copy" $copy) }}
+        </ul>
+      </div>
+      {{- end }}
+      <p class="cz-brand-note">{{ partial "brand/nobr.html" .print_note }}</p>
+      <p class="visually-hidden" role="status" aria-live="polite" data-copy-status></p>
+    </div>
+  </section>
+  {{- end }}
+
+  {{- /* ---- Circuit pattern ---- */}}
+  {{- with $d.pattern }}
+  <section class="cz-brand-section" id="{{ .id }}" aria-labelledby="{{ .id }}-title">
+    <div class="container">
+      <div class="cz-brand-head">
+        <h2 class="cz-section-title" id="{{ .id }}-title">{{ .title }}</h2>
+        <p class="cz-brand-head__intro">{{ partial "brand/nobr.html" .intro }}</p>
+      </div>
+      <div class="cz-pattern">
+        <figure class="cz-pattern__tile">
+          <img src="{{ $files }}cozystack-stacked-white.svg" width="900" height="453" alt="Cozystack stacked logo, white on black with the circuit pattern" loading="lazy" decoding="async">
+          <figcaption>{{ .caption }}</figcaption>
+        </figure>
+        <ul class="cz-pattern__rules" role="list">
+          {{- range .rules }}
+          <li class="cz-brand-card">
+            <h3 class="cz-pattern__rule-title">{{ .title }}</h3>
+            <p>{{ partial "brand/nobr.html" .text }}</p>
+          </li>
+          {{- end }}
+        </ul>
+      </div>
+    </div>
+  </section>
+  {{- end }}
+
+  {{- /* ---- Typeface ---- */}}
+  {{- with $d.type }}
+  <section class="cz-brand-section cz-brand-section--muted" id="{{ .id }}" aria-labelledby="{{ .id }}-title">
+    <div class="container">
+      <div class="cz-brand-head">
+        <h2 class="cz-section-title" id="{{ .id }}-title">{{ .title }}</h2>
+        <p class="cz-brand-head__intro">{{ partial "brand/nobr.html" .intro }}</p>
+      </div>
+      <div class="cz-type">
+        <div class="cz-brand-card cz-specimen">
+          <p class="cz-specimen__aa" aria-hidden="true">Aa</p>
+          <div class="cz-specimen__sample">
+            <p class="cz-specimen__prefix">{{ .specimen.prefix }}</p>
+            <p class="cz-specimen__headline">{{ .specimen.headline }}</p>
+            <p class="cz-specimen__lead">{{ partial "brand/nobr.html" .specimen.lead }}</p>
+          </div>
+          <p class="cz-specimen__family">{{ .family }}</p>
+        </div>
+        <div class="cz-type__side">
+          <h3 class="cz-type__title">{{ .scale_title }}</h3>
+          <ul class="cz-scale" role="list">
+            {{- range .scale }}
+            <li class="cz-scale__row">
+              <span class="cz-scale__role">{{ .role }}</span>
+              <span class="cz-scale__sample{{ if .mono }} cz-scale__sample--mono{{ end }}" style="font-weight: {{ .weight }}{{ with .tracking }}; letter-spacing: {{ replace . "−" "-" | strings.TrimSuffix "%" | float | mul 0.01 }}em{{ end }}" aria-hidden="true">{{ if .mono }}kubectl{{ else }}Cozystack{{ end }}</span>
+              <span class="cz-scale__spec">{{ .size }} · {{ .weight_name }}{{ with .tracking }} · {{ . }}{{ end }}</span>
+            </li>
+            {{- end }}
+          </ul>
+          <div class="cz-type__get">
+            {{- range .buttons }}
+            <a class="cz-btn cz-btn--light" href="{{ .url }}" target="_blank" rel="noopener">{{ .label }}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a>
+            {{- end }}
+            <p>{{ .note }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  {{- end }}
+</div>
+{{- with resources.Get "js/brand.js" | minify | fingerprint }}
+<script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>
+{{- end }}
+{{ end }}
