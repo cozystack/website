@@ -11,7 +11,7 @@
 {{- range $name, $path := dict "quickstart" "getting-started" "components" "guides/platform-stack" "architecture" "guides/concepts" -}}
   {{- $ref := printf "/docs/%s/%s" $latest $path -}}
   {{- with site.GetPage $ref -}}
-    {{- $docs = merge $docs (dict $name (printf "https://cozystack.io%s" (replace .RelPermalink (printf "/docs/%s/" $latest) "/docs/" 1))) -}}
+    {{- $docs = merge $docs (dict $name (printf "%sindex.md" (replace .Permalink (printf "/docs/%s/" $latest) "/docs/" 1))) -}}
   {{- else -}}
     {{- errorf "llms.txt: %s does not exist; update the link in layouts/home.llms.txt" $ref -}}
   {{- end -}}
@@ -36,14 +36,46 @@ Cozystack is a CNCF Sandbox project (accepted 2024-09-26), CNCF-Certified Kubern
 
 ## License
 
-Apache License, Version 2.0. See https://github.com/cozystack/cozystack/blob/main/LICENSE.
+Apache License, Version 2.0. See [LICENSE](https://github.com/cozystack/cozystack/blob/main/LICENSE).
 
 ## Project documentation
 
-- [Documentation](https://cozystack.io/docs/): Full project documentation including installation, architecture, components, operations
+- [Documentation]({{ "docs/" | absURL }}): Full project documentation including installation, architecture, components, operations
 - [Quickstart]({{ $docs.quickstart }}): Get up and running with Cozystack
 - [Components]({{ $docs.components }}): Detailed component reference
 - [Architecture]({{ $docs.architecture }}): How Cozystack is structured
+
+{{- /*
+  Every page the sitemap lists, blog posts aside, by the same canonical URL and
+  indexability rule (partials/docs-seo.html): the current docs at their stable
+  /docs/ paths, and the other site pages. A page with a Markdown version is
+  linked by it; layouts/sitemap.xml and this list must stay in step.
+*/}}
+{{- $docsPages := slice -}}
+{{- $otherPages := slice -}}
+{{- range where site.Pages "Sitemap.Disable" "ne" true -}}
+  {{- $seo := partial "docs-seo.html" . -}}
+  {{- if and $seo.indexable (ne .Section "blog") -}}
+    {{- $url := $seo.canonical -}}
+    {{- /* The Markdown copy only where it sits under the canonical URL: not for
+      the version-selection landing, whose canonical is /docs/versions/. */ -}}
+    {{- with .OutputFormats.Get "markdown" -}}
+      {{- $md := replace .Permalink (printf "/docs/%s/" site.Params.latest_version_id) "/docs/" 1 -}}
+      {{- if eq $md (printf "%sindex.md" $seo.canonical) }}{{ $url = $md }}{{ end -}}
+    {{- end -}}
+    {{- $entry := dict "title" .LinkTitle "url" $url -}}
+    {{- if eq .Section "docs" }}{{ $docsPages = $docsPages | append $entry }}{{ else }}{{ $otherPages = $otherPages | append $entry }}{{ end -}}
+  {{- end -}}
+{{- end }}
+## All documentation pages ({{ site.Params.latest_version_id }})
+{{ range sort $docsPages "url" }}
+- [{{ .title }}]({{ .url }})
+{{- end }}
+
+## Other pages
+{{ range sort $otherPages "url" }}
+- [{{ .title }}]({{ .url }})
+{{- end }}
 
 ## Releases and source code
 
@@ -56,8 +88,8 @@ Apache License, Version 2.0. See https://github.com/cozystack/cozystack/blob/mai
 - [Slack channel #cozystack](https://kubernetes.slack.com/archives/C06L3CPRVN1) on Kubernetes Slack ([invite](https://slack.kubernetes.io))
 - [Telegram community](https://t.me/cozystack)
 - [Bluesky @cozystack.io](https://bsky.app/profile/cozystack.io): Project news, releases and events
-- [Community meeting calendar](https://cozystack.io/community)
-- [Blog](https://cozystack.io/blog/): Release announcements, technical deep-dives
+- [Community meeting calendar]({{ "community/" | absURL }})
+- [Blog]({{ "blog/" | absURL }}): Release announcements, technical deep-dives
 
 ## Project facts
 

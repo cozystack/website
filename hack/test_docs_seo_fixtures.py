@@ -33,7 +33,8 @@ class DocsFixtureTests(unittest.TestCase):
         for path in ("layouts/partials/head.html", "layouts/partials/docs-seo.html", "layouts/partials/navbar-lang-selector.html",
                      "layouts/partials/version-switcher.html", "layouts/partials/version-switcher-item.html",
                      "layouts/partials/docs-versions.html",
-                     "layouts/partials/hooks/head-end.html", "layouts/sitemap.xml"):
+                     "layouts/partials/hooks/head-end.html", "layouts/sitemap.xml",
+                     "layouts/home.llms.txt", "layouts/all.markdown.md"):
             self.write(path, (REPO / path).read_text())
         for name in ("favicons", "page-description", "schema", "twitter_cards", "head-css", "google_analytics"):
             self.write(f"layouts/partials/{name}.html", "")
@@ -53,6 +54,12 @@ class DocsFixtureTests(unittest.TestCase):
             for version in ("v0", "v1.5", "v1.6", "v1.7", "next"):
                 self.write(f"content/{lang}/docs/{version}/_index.md", f'---\ntitle: {version}\n---\n{version}')
                 self.write(f"content/{lang}/docs/{version}/guide.md", f'---\ntitle: Guide\n---\n{version}')
+        # Pages home.llms.txt links by name.
+        for version in ("v0", "v1.5", "v1.6", "v1.7", "next"):
+            for page in ("getting-started", "guides/platform-stack", "guides/concepts"):
+                self.write(f"content/en/docs/{version}/{page}.md", f'---\ntitle: {page}\n---\nSee [the guide]({{{{% ref "/docs/{version}/guide" %}}}}).')
+        self.write("content/en/community.md", '---\ntitle: Community\n---\nCommunity')
+        self.write("content/en/blog/_index.md", '---\ntitle: Blog\n---\nBlog')
         self.write("content/en/docs/v1.6/removed.md", '---\ntitle: Removed\n---\nOld page')
         self.write("content/en/private.md", '---\ntitle: Private\nparams:\n  noindex: true\n---\nPrivate')
         self.write("content/en/print.md", '---\ntitle: Print\noutputs: [HTML, PRINT]\n---\nPrint')
@@ -65,6 +72,10 @@ class DocsFixtureTests(unittest.TestCase):
         path.write_text(text)
 
     def configure(self, version="v1.6", base="https://example.org/"):
+        # As in hugo.yaml: archived versions get no index.md.
+        for page in ("getting-started", "guides/platform-stack", "guides/concepts"):
+            self.write(f"content/en/docs/{version}/{page}.md", f'---\ntitle: {page}\n---\nSee [the guide]({{{{% ref "/docs/{version}/guide" %}}}}).')
+        archived = "{" + ",".join(f"/docs/{v},/docs/{v}/**" for v in ("v0", "v1.5", "v1.6", "v1.7") if v != version) + "}"
         self.write("hugo.yaml", f'''baseURL: {base}
 title: Test
 defaultContentLanguage: en
@@ -73,6 +84,10 @@ languages:
     contentDir: content/en
     locale: en
     languageCode: en
+    outputs:
+      home: [html, rss, llms, markdown]
+      page: [html, markdown]
+      section: [html, rss, markdown]
   ru:
     contentDir: content/ru
     locale: ru
@@ -90,7 +105,29 @@ params:
 mediaTypes:
   text/html:
     suffixes: [html]
+cascade:
+  - target:
+      kind: page
+      path: &archived-docs "{archived}"
+    outputs: [html]
+  - target:
+      kind: section
+      path: *archived-docs
+    outputs: [html, rss]
+  - target:
+      kind: section
+      path: /docs
+    outputs: [html, rss]
 outputFormats:
+  llms:
+    mediaType: text/plain
+    baseName: llms
+    isPlainText: true
+    notAlternative: true
+  markdown:
+    mediaType: text/markdown
+    baseName: index
+    isPlainText: true
   PRINT:
     mediaType: text/html
     baseName: print
@@ -578,6 +615,21 @@ aliases: [/docs/v1.6/old-links/]
         tree.write(sitemap)
         self.assertIn("test_sitemap_matches_canonical", self.check_output("production", success=False))
         sitemap.write_bytes(original)
+        markdown = self.public / "docs/getting-started/index.md"
+        original = markdown.read_text()
+        self.assertIn("https://example.org/project/docs/guide/", original)
+        markdown.write_text(original.replace("/project/docs/guide/", "/project/docs/v1.6/guide/"))
+        self.assertIn("test_stable_markdown_links", self.check_output("production", success=False))
+        markdown.unlink()
+        output = self.check_output("production", success=False)
+        self.assertIn("test_llms_txt", output)
+        self.assertIn("test_markdown_alternates", output)
+        markdown.write_text(original)
+        archived = self.public / "docs/v1.5/guide/index.md"
+        archived.write_text("archived")
+        self.assertIn("test_archived_docs_have_no_markdown", self.check_output("production", success=False))
+        archived.unlink()
+        self.check_output("production")
 
     def test_preview_output_checker_requires_next_and_noindex(self):
         self.legacy_site()

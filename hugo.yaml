@@ -156,9 +156,14 @@ languages:
     languageName: English
     languageCode: en
     weight: 1
-    # html and rss are the Hugo defaults; llms adds /llms.txt (see outputFormats).
+    # html and rss are the Hugo defaults; llms adds /llms.txt and markdown adds
+    # an index.md beside every page (see outputFormats).
     outputs:
-      home: [html, rss, llms]
+      home: [html, rss, llms, markdown]
+      page: [html, markdown]
+      section: [html, rss, markdown]
+      taxonomy: [html, rss, markdown]
+      term: [html, rss, markdown]
     params:
       time_format_default: 2006-01-02
       time_format_blog: 2006-01-02
@@ -228,6 +233,32 @@ outputFormats:
     baseName: llms
     isPlainText: true
     notAlternative: true
+  # <page>/index.md: the Markdown source of each English page, with its
+  # shortcodes rendered, from layouts/all.markdown.md. Coding agents fetch it
+  # instead of the HTML; the page head links it as rel="alternate".
+  markdown:
+    mediaType: text/markdown
+    baseName: index
+    isPlainText: true
+
+# No index.md where there is nothing to index: archived docs versions are
+# noindex, and a Markdown file cannot carry that, so they get HTML only; the
+# version-selection landing moves to /docs/versions/, where its index.md would
+# not follow. hack/register_version.sh rewrites the archived-docs line on
+# release from params.versions, minus latest_version_id and next.
+cascade:
+  - target:
+      kind: page
+      path: &archived-docs "{/docs/v1.7,/docs/v1.7/**,/docs/v1.6,/docs/v1.6/**,/docs/v1.5,/docs/v1.5/**,/docs/v1.4,/docs/v1.4/**,/docs/v1.3,/docs/v1.3/**,/docs/v1.2,/docs/v1.2/**,/docs/v1.1,/docs/v1.1/**,/docs/v1.0,/docs/v1.0/**,/docs/v0,/docs/v0/**}"
+    outputs: [html]
+  - target:
+      kind: section
+      path: *archived-docs
+    outputs: [html, rss]
+  - target:
+      kind: section
+      path: /docs
+    outputs: [html, rss]
 
 
 params:
