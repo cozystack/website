@@ -124,6 +124,74 @@ class BuiltSiteTests(unittest.TestCase):
             self.assertGreater(count, 0)
             self.assertGreater(latest_count, 0)
 
+    def site_file(self, url):
+        """The built file behind a URL of this site, or None for other sites."""
+        if not url.startswith(self.base_url):
+            return None
+        path = unquote(urlsplit(url).path)[len(urlsplit(self.base_url).path):]
+        return self.public / (path + "index.html" if path.endswith("/") or not path else path)
+
+    def test_stable_markdown_links(self):
+        major = self.latest.split(".")[0]
+        numbered = (f"({urlsplit(self.base_url).path}docs/{self.latest}/", f"{self.base_url}docs/{self.latest}/")
+        count = 0
+        for file in (self.public / "docs").rglob("index.md"):
+            top = file.relative_to(self.public / "docs").parts[0]
+            if re.fullmatch(r"v[0-9]+(?:\.[0-9]+)?|next", top) and top != major:
+                continue
+            count += 1
+            text = file.read_text()
+            with self.subTest(page=str(file.relative_to(self.public))):
+                for link in numbered:
+                    self.assertNotIn(link, text)
+        self.assertGreater(count, 0)
+
+    def test_archived_docs_have_no_markdown(self):
+        # Their HTML is noindex, which an index.md cannot say (hugo.yaml cascade).
+        for version in (self.public / "docs").iterdir():
+            if (re.fullmatch(r"v[0-9]+(?:\.[0-9]+)?", version.name)
+                    and version.name not in (self.latest, self.latest.split(".")[0])):
+                with self.subTest(version=version.name):
+                    self.assertEqual([str(p) for p in version.rglob("index.md")], [])
+
+    def test_llms_txt(self):
+        listed = set()
+        for url in re.findall(r"\]\((https?://[^)\s]+)\)", (self.public / "llms.txt").read_text()):
+            file = self.site_file(url)
+            if file is None:
+                continue
+            listed.add(urlsplit(url).path.removesuffix("index.md"))
+            with self.subTest(url=url):
+                self.assertTrue(file.is_file(), file)
+        self.assertGreater(len(listed), 0)
+        if self.environment != "production":
+            return
+        ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        root = ET.parse(self.public / "en/sitemap.xml").getroot()
+        for url in (loc.text for loc in root.findall("s:url/s:loc", ns)):
+            path = urlsplit(url).path
+            if not path.startswith(urlsplit(self.base_url).path + "blog/"):
+                with self.subTest(url=url):
+                    self.assertIn(path, listed)
+
+    def test_markdown_alternates(self):
+        count = 0
+        for file in self.public.rglob("*.html"):
+            text = file.read_text()
+            url = Head(text.split("</head>", 1)[0]).formats.get("text/markdown")
+            if not url:
+                continue
+            count += 1
+            with self.subTest(page=str(file.relative_to(self.public))):
+                target = self.site_file(urljoin(self.base_url, url))
+                # Beside its page: a moved page (the /docs/versions/ landing) must not
+                # point at whatever now sits at its old URL. Legacy URLs are copies
+                # of their target page and keep its Markdown.
+                if "data-docs-legacy-url" not in text:
+                    self.assertEqual(target, file.with_name("index.md"), url)
+                self.assertTrue(target.is_file(), url)
+        self.assertGreater(count, 0)
+
     def test_legacy_urls(self):
         registry = Path(__file__).resolve().parents[1] / "data/docs-legacy-urls.json"
         mapping = json.loads(registry.read_text())

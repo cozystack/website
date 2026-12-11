@@ -79,6 +79,11 @@ else
   # Insert new version block before the first existing version entry
   sed -i.bak "/^  versions:$/a\\${BLOCK}" "$HUGO_YAML"
 fi
+# Archived docs get no index.md (the archived-docs cascade in hugo.yaml): every
+# version but the new latest and the next trunk.
+archived=$(yq "[.params.versions[].id | select(. != \"next\" and . != \"$VERSION\")] | map(\"/docs/\" + . + \",/docs/\" + . + \"/**\") | join(\",\")" "$HUGO_YAML")
+grep -q '^      path: &archived-docs "' "$HUGO_YAML" || { echo "Error: archived-docs cascade not found in $HUGO_YAML" >&2; exit 1; }
+sed -i.bak "s|^      path: &archived-docs \".*\"$|      path: \\&archived-docs \"{${archived}}\"|" "$HUGO_YAML"
 rm -f "${HUGO_YAML}.bak"
 
 # Normalize _index.md weights across non-hidden versions so sidebar ordering

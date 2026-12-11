@@ -57,6 +57,12 @@ def rewrite(text, source_url, alias):
     return text
 
 
+def rewrite_markdown(text, source_url, alias):
+    """Markdown links are `(path)` or bare absolute URLs, never attributes."""
+    destination_url = f"{source_url.rsplit('/docs/', 1)[0]}/docs/{alias}"
+    return rewrite(text, source_url, alias).replace(source_url, destination_url)
+
+
 def reserved(name):
     return re.fullmatch(r"v[0-9]+(?:\.[0-9]+)?|next|versions|latest", name)
 
@@ -191,6 +197,8 @@ def mirror(public):
         content = file.read_bytes()
         if file.suffix in (".html", ".xml"):
             content = rewrite(content.decode(), source_url, alias).encode()
+        elif file.suffix == ".md":
+            content = rewrite_markdown(content.decode(), source_url, alias).encode()
         copies[target] = content
     legacy = legacy_copies(public, latest, copies, previous)
     copies.update(legacy)

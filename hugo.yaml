@@ -241,6 +241,25 @@ outputFormats:
     baseName: index
     isPlainText: true
 
+# No index.md where there is nothing to index: archived docs versions are
+# noindex, and a Markdown file cannot carry that, so they get HTML only; the
+# version-selection landing moves to /docs/versions/, where its index.md would
+# not follow. hack/register_version.sh rewrites the archived-docs line on
+# release from params.versions, minus latest_version_id and next.
+cascade:
+  - target:
+      kind: page
+      path: &archived-docs "{/docs/v1.7,/docs/v1.7/**,/docs/v1.6,/docs/v1.6/**,/docs/v1.5,/docs/v1.5/**,/docs/v1.4,/docs/v1.4/**,/docs/v1.3,/docs/v1.3/**,/docs/v1.2,/docs/v1.2/**,/docs/v1.1,/docs/v1.1/**,/docs/v1.0,/docs/v1.0/**,/docs/v0,/docs/v0/**}"
+    outputs: [html]
+  - target:
+      kind: section
+      path: *archived-docs
+    outputs: [html, rss]
+  - target:
+      kind: section
+      path: /docs
+    outputs: [html, rss]
+
 
 params:
   description: Cozystack — open-source cloud platform on Kubernetes for managed VMs, databases, S3 storage, and GPU workloads. CNCF Sandbox project.
