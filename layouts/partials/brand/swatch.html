@@ -1,0 +1,15 @@
+{{- /* One colour swatch of the brand guide. The chip copies the HEX value
+       (assets/js/brand.js). Params: c (name, hex, rgb, cmyk, role), copy,
+       small. */ -}}
+<li class="cz-swatch{{ if .small }} cz-swatch--small{{ end }}">
+  <button type="button" class="cz-swatch__chip" style="--swatch: {{ .c.hex | safeCSS }}" data-copy="{{ .c.hex }}" aria-label="{{ .copy }} {{ .c.name }}, {{ .c.hex }}">
+    <span class="cz-swatch__hint" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span data-copy-label>{{ .copy }}</span></span>
+  </button>
+  <p class="cz-swatch__name">{{ .c.name }}</p>
+  <dl class="cz-swatch__values">
+    <div><dt>HEX</dt><dd>{{ .c.hex }}</dd></div>
+    <div><dt>RGB</dt><dd>{{ .c.rgb }}</dd></div>
+    <div><dt>CMYK</dt><dd>{{ .c.cmyk }}</dd></div>
+  </dl>
+  <p class="cz-swatch__role">{{ partial "brand/nobr.html" .c.role }}</p>
+</li>

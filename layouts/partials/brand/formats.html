@@ -1,0 +1,10 @@
+{{- /* SVG · PNG · EPS download links for one logo file. Params: files (the
+       folder), file (name without extension), formats, label (for screen
+       readers), tag (optional visible label in front, e.g. "Black"). */ -}}
+<p class="cz-formats" aria-label="Download {{ .label }}">
+  {{- with .tag }}<span class="cz-formats__tag">{{ . }}</span>{{ end }}
+  {{- $files := .files }}{{ $file := .file }}
+  {{- range .formats }}
+  <a class="cz-format" href="{{ $files }}{{ $file }}.{{ . }}" download>{{ upper . }}</a>
+  {{- end }}
+</p>

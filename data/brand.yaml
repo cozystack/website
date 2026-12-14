@@ -1,0 +1,158 @@
+# /brand/ "Brand guide": the public cut of the Cozystack brand book 2026
+# (Figma "Ænix & Cozystack — Brand books 2026", page "02 · Cozystack ·
+# Brand book"). Every rule and value below comes from that book: 07 The 2026
+# logo, 08 Logo family, 09 Clear space and size, 10 Colour versions,
+# 11 Misuse, 13 Palette, 14 One accent, 16 Circuit pattern, 18 Typography,
+# 31 Voice and naming. Change the book first, then this file.
+#
+# Files live in static/downloads/brand/ (logos as SVG, PNG and EPS, the PDF
+# guide and the ZIP pack), built by hack/generate_brand_assets.py.
+# Layout: layouts/page/brand.html. Styles: assets/scss/redesign/_brand.scss.
+# Linked from the footer (params.links.user in hugo.yaml).
+
+title: "Brand guide"
+lead: "On this page you will find the official Cozystack logo files, colours, pattern and typeface, and the rules for using them."
+files: "/downloads/brand/"
+
+guide:
+  title: "Logo usage guide"
+  meta: "PDF · 12 pages · 1.5 MB"
+  file: "cozystack-logo-guide.pdf"
+  button: "Download PDF"
+
+logo:
+  id: "logo"
+  title: "Logo"
+  intro: "An open hexagon around three stacked layers, next to the COZYSTACK wordmark in capitals. The logo is black, white and grey on purpose: it is never filled with a colour or a gradient."
+  formats: [svg, png, eps]
+  versions:
+    - name: "White on black"
+      file: "cozystack-horizontal-white-on-black"
+      text: "White logo on black #000000."
+    - name: "Black on white"
+      file: "cozystack-horizontal-black-on-white"
+      text: "Black logo on white #FFFFFF."
+    - name: "White on charcoal"
+      file: "cozystack-horizontal-white-on-charcoal"
+      text: "White logo on charcoal #1E1E1E."
+  pack:
+    file: "cozystack-logo-pack.zip"
+    button: "Download logos"
+    note: "Every logo file and the PDF guide in one ZIP: horizontal, stacked and icon, in black and in white, with and without a background. SVG and EPS are vector; PNG is twice the SVG size."
+
+family:
+  id: "family"
+  title: "Logo family"
+  intro: "Three files cover every case. Each exists in black and in white, with and without a background."
+  colours:
+    - { name: "Black", suffix: "black" }
+    - { name: "White", suffix: "white" }
+  items:
+    - kind: "Primary"
+      name: "Horizontal"
+      file: "cozystack-horizontal"
+      text: "Website header, slides, documents, booths and business cards."
+    - kind: "Square"
+      name: "Stacked"
+      file: "cozystack-stacked"
+      text: "Round stickers, avatars and square formats."
+    - kind: "Small"
+      name: "Icon"
+      file: "cozystack-icon"
+      text: "Favicon, social avatars, pins and the icon sticker."
+
+usage:
+  id: "usage"
+  title: "Using the logo"
+  clear:
+    title: "Clear space"
+    text: "The exported files carry their own clear space: half the lockup height on every side. Keep it whenever the logo meets other content."
+  sizes:
+    title: "Minimum size"
+    min: { label: "Screen · horizontal lockup", value: "20 px tall" }
+    below: "Below 20 px, use the icon."
+    in_use_title: "In use"
+    in_use:
+      - { label: "Business cards", value: "26 pt" }
+      - { label: "Lapel pin · icon", value: "Ø 16 mm" }
+  misuse:
+    title: "Never"
+    intro: "The old wordmark is retired. A few more things that break the new logo:"
+    items:
+      - { art: "retired", label: "Use the retired 2024 COZYΞTACK wordmark" }
+      - { art: "recolour", label: "Fill it with a colour" }
+      - { art: "gradient", label: "Put a gradient on it" }
+      - { art: "stretch", label: "Stretch or squeeze it" }
+      - { art: "rotate", label: "Rotate it" }
+      - { art: "shadow", label: "Add shadows, glows or bevels" }
+      - { art: "busy", label: "Put a busy pattern behind a small logo" }
+      - { art: "outsize", label: "Make it bigger than the sponsor's logo at CNCF events" }
+  name:
+    title: "Writing the name"
+    lines:
+      - "Cozystack: one word, capital C. COZYSTACK in capitals only inside the logo. Never CozyStack."
+      - "Say “Cozystack is a CNCF Sandbox project”, not “a CNCF-approved solution”."
+    trademark: "Use of the Cozystack name and logo is covered by the trademark policy of LF Projects:"
+    trademark_link: { label: "lfprojects.org/policies", url: "https://lfprojects.org/policies/" }
+
+colour:
+  id: "colour"
+  title: "Colour"
+  intro: "Black, white and a ladder of greys. Ink for text, action black for buttons, charcoal for the pattern."
+  copy: "Copy HEX"
+  copied: "Copied"
+  core:
+    - { name: "Black", hex: "#000000", rgb: "0 / 0 / 0", cmyk: "70 / 60 / 50 / 100", role: "Logo fields, dividers, merch. Rich black in print." }
+    - { name: "Ink", hex: "#111111", rgb: "17 / 17 / 17", cmyk: "30 / 25 / 20 / 100", role: "Headings and text." }
+    - { name: "Charcoal", hex: "#1E1E1E", rgb: "30 / 30 / 30", cmyk: "70 / 60 / 50 / 84", role: "Grey fields and circuit lines on black." }
+    - { name: "White", hex: "#FFFFFF", rgb: "255 / 255 / 255", cmyk: "0 / 0 / 0 / 0", role: "Page and logo on dark." }
+  greys_title: "Interface greys"
+  greys:
+    - { name: "Action", hex: "#171717", rgb: "23 / 23 / 23", cmyk: "Screen only", role: "Primary buttons." }
+    - { name: "Body", hex: "#414750", rgb: "65 / 71 / 80", cmyk: "71 / 58 / 47 / 45", role: "Body text." }
+    - { name: "Subtle", hex: "#6B7280", rgb: "107 / 114 / 128", cmyk: "59 / 46 / 35 / 20", role: "Captions, meta." }
+    - { name: "Line", hex: "#E0E3E7", rgb: "224 / 227 / 231", cmyk: "14 / 9 / 9 / 0", role: "Borders, rules." }
+    - { name: "Muted section", hex: "#F1F2F3", rgb: "241 / 242 / 243", cmyk: "6 / 5 / 5 / 0", role: "Alternate sections." }
+    - { name: "Surface", hex: "#F8F9FA", rgb: "248 / 249 / 250", cmyk: "2 / 2 / 2 / 0", role: "Cards, code blocks." }
+  accent:
+    title: "One accent"
+    intro: "The core stays black, white and grey. Cyan joins only in community moments: CozySummit and the community meeting."
+    swatch: { name: "Cyan", hex: "#00A3FF", rgb: "0 / 163 / 255", cmyk: "70 / 27 / 0 / 0", role: "CozySummit and community meeting covers. Never on the logo or the product site." }
+  print_note: "CMYK for FOGRA39 coated paper. Black and charcoal are the rich-black values approved in print; the other values are converted with littleCMS. Proof every print job."
+
+pattern:
+  id: "pattern"
+  title: "Circuit pattern"
+  intro: "Lines of a circuit board, drawn so quietly that you notice them second. The texture of the project, never the message."
+  caption: "White on black with the circuit pattern"
+  rules:
+    - { title: "Low contrast only", text: "Charcoal #1E1E1E on black. In print 70/60/50/84 on 70/60/50/100, so misregistration leaves no fringes." }
+    - { title: "A clear band for the logo", text: "A dark band fades the lines where the logo sits." }
+    - { title: "Not behind small logos", text: "Round stickers and pins go without the pattern." }
+    - { title: "A quiet tone of the ground", text: "Charcoal on black, pale grey on white. Never in colour." }
+
+type:
+  id: "type"
+  title: "Typeface"
+  family: "Nunito Sans"
+  intro: "Nunito Sans for everything, set plain: a regular prefix, a black headline, no kickers and no gradients. JetBrains Mono for code."
+  specimen:
+    prefix: "Cozystack:"
+    headline: "Free Cloud Platform based on Kubernetes"
+    lead: "Use Cozystack to build your own cloud or provide cost-effective development environments."
+  scale_title: "Type scale"
+  scale:
+    - { role: "Display", size: "98", weight: 900, weight_name: "Black", tracking: "−5.5%" }
+    - { role: "Section", size: "40", weight: 800, weight_name: "ExtraBold", tracking: "−3.5%" }
+    - { role: "Card", size: "21", weight: 700, weight_name: "Bold", tracking: "−2%" }
+    - { role: "Prefix", size: "22", weight: 400, weight_name: "Regular", tracking: "−2%" }
+    - { role: "Lead", size: "21", weight: 400, weight_name: "Regular", tracking: "−1.5%" }
+    - { role: "Body", size: "16", weight: 400, weight_name: "Regular" }
+    - { role: "Navigation", size: "13", weight: 600, weight_name: "SemiBold" }
+    - { role: "Button", size: "17", weight: 700, weight_name: "Bold" }
+    - { role: "Caption", size: "13", weight: 400, weight_name: "Regular" }
+    - { role: "Code", size: "14", weight: 400, weight_name: "JetBrains Mono", mono: true }
+  note: "Both are free under the SIL Open Font License."
+  buttons:
+    - { label: "Get Nunito Sans", url: "https://fonts.google.com/specimen/Nunito+Sans" }
+    - { label: "Get JetBrains Mono", url: "https://fonts.google.com/specimen/JetBrains+Mono" }

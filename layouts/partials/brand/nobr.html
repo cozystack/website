@@ -1,0 +1,5 @@
+{{- /* Plain copy for the brand guide, escaped, with every hyphenated word
+       (rich-black, cost-effective) kept on one line: a word split after its
+       hyphen can read as something else. */ -}}
+{{- $s := . | htmlEscape -}}
+{{- replaceRE `(\p{L}[\p{L}\d]*(?:-[\p{L}\d]+)+)` `<span class="cz-nowrap">$1</span>` $s | safeHTML -}}
