@@ -1,11 +1,11 @@
 ---
 title: "Licenses"
 linkTitle: "Licenses"
-description: "Licenses of open-source components packaged with Cozystack."
+description: "Licenses of the third-party components that Cozystack ships or deploys."
 weight: 35
 ---
 
-This page lists the open-source components Cozystack ships, grouped by their role in the platform.
+This page lists the third-party components Cozystack ships, and the upstream runtimes its managed services pull when you create them, grouped by their role in the platform.
 Cozystack-maintained charts, CRDs, controllers, and application APIs are licensed under **Apache-2.0** and are not listed individually below.
 For each upstream component, the card links to the upstream license file.
 
@@ -108,7 +108,7 @@ Pinned upstream versions of managed runtimes (PostgreSQL, MariaDB, Kafka, etc.) 
 {{< oss-cards >}}
 {{< oss-card name="PostgreSQL" logo="postgresql" license="PostgreSQL License" source="https://www.postgresql.org/about/licence/" description="Managed via CloudNativePG operator (Apache-2.0)." >}}
 {{< oss-card name="MariaDB Server" logo="mariadb" license="GPL-2.0" source="https://github.com/MariaDB/server/blob/main/COPYING" description="Managed via mariadb-operator (MIT)." >}}
-{{< oss-card name="MongoDB (Percona Server)" logo="mongodb" license="SSPL-1.0" source="https://github.com/percona/percona-server-mongodb/blob/master/LICENSE-Community.txt" description="Managed via Percona Operator for MongoDB (Apache-2.0)." >}}
+{{< oss-card name="MongoDB (Percona Server)" logo="mongodb" license="SSPL-1.0" source="https://github.com/percona/percona-server-mongodb/blob/master/LICENSE-Community.txt" description="Managed via Percona Operator for MongoDB (Apache-2.0). Cozystack does not redistribute the server: your cluster pulls the unmodified upstream image when you create a MongoDB instance. If you offer MongoDB to third parties as a service, SSPL section 13 may require you to release the source code of the software you use to offer it. You are responsible for your own compliance with the SSPL." >}}
 {{< oss-card name="ClickHouse" logo="clickhouse" license="Apache-2.0" source="https://github.com/ClickHouse/ClickHouse/blob/master/LICENSE" description="Server and Keeper, managed via Altinity ClickHouse Operator (Apache-2.0)." >}}
 {{< oss-card name="OpenSearch" logo="opensearch" license="Apache-2.0" source="https://github.com/opensearch-project/OpenSearch/blob/main/LICENSE.txt" description="Managed via opensearch-k8s-operator (Apache-2.0)." >}}
 {{< oss-card name="Qdrant" logo="qdrant" license="Apache-2.0" source="https://github.com/qdrant/qdrant/blob/master/LICENSE" description="Vector database, deployed via the upstream Qdrant Helm chart." >}}
