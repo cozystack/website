@@ -1,11 +1,12 @@
 ---
 title: "Cozystack Platform Stack"
 linkTitle: "Platform Stack"
-description: "All open-source components in the Cozystack platform stack: networking, storage, observability, databases, and managed services with licenses and technical descriptions."
+description: "Components of the Cozystack platform stack: networking, storage, observability, databases, and managed services with licenses and technical descriptions."
 weight: 15
 ---
 
-Cozystack is composed entirely of open-source components, layered from the operating system up to user-facing managed services.
+Cozystack is built from open-source components, layered from the operating system up to user-facing managed services.
+Some managed services pull upstream runtimes that are not open source, such as Percona Server for MongoDB under SSPL-1.0; see [Licenses](/docs/next/operations/configuration/licenses/) for details.
 This page describes each component, its role in the platform, and its upstream license.
 
 ## Overview
@@ -112,7 +113,7 @@ Cozystack-maintained charts, CRDs, controllers, and application APIs are license
 {{< oss-cards >}}
 {{< oss-card name="PostgreSQL" logo="postgresql" license="PostgreSQL License" source="https://www.postgresql.org/about/licence/" description="Replicated relational database managed via CloudNativePG. Features automated failover, Barman-based backup scheduling, and connection pooling." >}}
 {{< oss-card name="MariaDB Server" logo="mariadb" license="GPL-2.0" source="https://github.com/MariaDB/server/blob/main/COPYING" description="MySQL-compatible replicated database managed via mariadb-operator. Supports Galera multi-primary replication and Restic-based backup scheduling." >}}
-{{< oss-card name="MongoDB (Percona Server)" logo="mongodb" license="SSPL-1.0" source="https://github.com/percona/percona-server-mongodb/blob/master/LICENSE-Community.txt" description="Document-oriented NoSQL database deployed via Percona Operator. Supports replica sets, sharded clusters, and automated Percona backup." >}}
+{{< oss-card name="MongoDB (Percona Server)" logo="mongodb" license="SSPL-1.0" source="https://github.com/percona/percona-server-mongodb/blob/master/LICENSE-Community.txt" description="Document-oriented NoSQL database deployed via Percona Operator. Supports replica sets, sharded clusters, and automated Percona backup. Cozystack does not redistribute the server: your cluster pulls the unmodified upstream image when you create a MongoDB instance. If you offer MongoDB to third parties as a service, SSPL section 13 may require you to release the source code of the software you use to offer it. You are responsible for your own compliance with the SSPL." >}}
 {{< oss-card name="ClickHouse" logo="clickhouse" license="Apache-2.0" source="https://github.com/ClickHouse/ClickHouse/blob/master/LICENSE" description="Column-oriented DBMS optimized for real-time analytics. Deployed via Altinity ClickHouse Operator with multi-shard distributed clusters." >}}
 {{< oss-card name="OpenSearch" logo="opensearch" license="Apache-2.0" source="https://github.com/opensearch-project/OpenSearch/blob/main/LICENSE.txt" description="Search and analytics engine managed via opensearch-k8s-operator. Full-text search, log aggregation, and Elasticsearch-compatible query API." >}}
 {{< oss-card name="Qdrant" logo="qdrant" license="Apache-2.0" source="https://github.com/qdrant/qdrant/blob/master/LICENSE" description="High-performance vector database for similarity search and AI workloads. Supports dense and sparse vector embeddings for recommendation and semantic search." >}}
