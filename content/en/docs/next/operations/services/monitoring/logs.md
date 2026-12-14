@@ -21,6 +21,8 @@ Log storages are configured through the monitoring hub parameters. Each tenant c
 | `logsStorages[i].storage` | Persistent volume size | `string` | `"10Gi"` |
 | `logsStorages[i].storageClassName` | StorageClass for data persistence | `string` | `"replicated"` |
 
+Size `storage` for the logs the tenant writes over `retentionPeriod`. A store whose volume cannot hold them fills up, turns read-only and refuses new logs, while its pods and the Monitoring release stay healthy. The `VictoriaLogsStorageReadOnly` alert (severity `critical`) fires once a storage node has been read-only for five minutes; raise `storage` or shorten `retentionPeriod` to bring the store back.
+
 For detailed configuration options, see [Monitoring Hub Reference]({{% ref "/docs/next/operations/services/monitoring" %}}).
 
 ### Fluent Bit Inputs and Outputs
