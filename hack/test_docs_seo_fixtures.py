@@ -625,6 +625,11 @@ aliases: [/docs/v1.6/old-links/]
         self.assertIn("test_llms_txt", output)
         self.assertIn("test_markdown_alternates", output)
         markdown.write_text(original)
+        feed = next(self.public.rglob("index.xml"))
+        original = feed.read_text()
+        feed.write_text(original.replace("</channel>", "<item><description>```bash</description></item></channel>"))
+        self.assertIn("test_feeds_have_no_markdown_fences", self.check_output("production", success=False))
+        feed.write_text(original)
         archived = self.public / "docs/v1.5/guide/index.md"
         archived.write_text("archived")
         self.assertIn("test_archived_docs_have_no_markdown", self.check_output("production", success=False))

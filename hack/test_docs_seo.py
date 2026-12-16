@@ -174,6 +174,14 @@ class BuiltSiteTests(unittest.TestCase):
                 with self.subTest(url=url):
                     self.assertIn(path, listed)
 
+    def test_feeds_have_no_markdown_fences(self):
+        # render-codeblock.rss.xml: without it feeds use the Markdown code block hook.
+        feeds = list(self.public.rglob("index.xml"))
+        for file in feeds:
+            with self.subTest(feed=str(file.relative_to(self.public))):
+                self.assertNotIn("```", file.read_text())
+        self.assertGreater(len(feeds), 0)
+
     def test_markdown_alternates(self):
         count = 0
         for file in self.public.rglob("*.html"):

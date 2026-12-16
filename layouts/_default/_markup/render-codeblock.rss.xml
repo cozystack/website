@@ -1,0 +1,11 @@
+{{- /* Feeds: without this file Hugo uses the .markdown.md hook here and feeds get
+  ``` fences. Output matches main: Docsy's mermaid hook, else the built-in
+  renderer, which highlights the code with its trailing newline. */ -}}
+{{ if eq .Type "mermaid" -}}
+{{ .Page.Store.Set "hasmermaid" true -}}
+<pre class="mermaid">
+  {{- .Inner -}}
+</pre>
+{{ else -}}
+{{ transform.Highlight (print .Inner "\n") .Type .Options -}}
+{{ end -}}
