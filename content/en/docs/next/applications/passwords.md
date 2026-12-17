@@ -17,11 +17,21 @@ The credentials API page explains the concepts, the permissions, and how to mint
 | Application | `Credential` name | Stored format | Since |
 |---|---|---|---|
 | [PostgreSQL](#postgresql) | `postgres-<name>.<account>` | `scram-sha-256` | v1.8.0 |
+| [ClickHouse](#clickhouse) | `clickhouse-<name>.<account>` | `sha256` | unreleased |
+| [MariaDB](#mariadb) | `mariadb-<name>.<account>` | `mysql-native` | unreleased |
+| [MongoDB](#mongodb) | `mongodb-<name>.<account>` | `plaintext` | unreleased |
+| [RabbitMQ](#rabbitmq) | `rabbitmq-<name>.<account>` | `plaintext` | unreleased |
+| [Redis and Valkey](#redis-and-valkey) | `redis-<name>.default`, `valkey-<name>.default` | `plaintext` | unreleased |
+| [Bucket](#bucket) | `bucket-<name>.<account>` | `plaintext`, keys issued by the storage driver | unreleased |
 
 In each `Credential` name, `<name>` is the application's name and `<account>` is the user name lowercased, with every character outside `[a-z0-9-]` replaced by `-`.
 The `Credential` keeps the original user name in `spec.user`, and the mint answer returns it as `status.username`.
 
+Applications marked unreleased are converted in the development branch of Cozystack and are not part of v1.8.
 Other managed applications still generate their passwords and keep them in a Secret, as described on their pages.
+
+For the kinds whose stored format is `plaintext`, the engine needs the password itself, so the account Secret holds it.
+That Secret is still unreadable to tenants, and the password is still shown only once, in the answer to the mint.
 
 ## Upgrading to a version that converts an application
 
@@ -113,3 +123,132 @@ Before the upgrade:
 
 - Set `users.<name>.createRole` to `false` in every PostgreSQL application, and move the role management it served to another tool. The conversion leaves out a release that still sets it.
 - Find the clients and tools that write `users.<name>.password`, such as Terraform configurations. The value is ignored from now on.
+
+## ClickHouse
+
+Each entry under `users` in a [ClickHouse]({{% ref "/docs/next/applications/clickhouse" %}}) application is an account.
+The account Secret stores the SHA-256 digest of the password.
+The ClickHouse operator reads no Secrets, so the platform passes the digest into the release's values, and a mint or a revoke takes effect with the next Helm upgrade of the release, about a minute later.
+The upgrade restarts nothing.
+A mint on a suspended or failing release is accepted and takes effect once the release upgrades again.
+
+- `users.<name>.password` is ignored, and setting it draws a warning from the API.
+- `<release>-credentials` keeps only the platform's `backup` account and is hidden from tenants.
+- The user names `backup`, `default` and `clickhouse_operator` are reserved for the platform and refused.
+  So are user names that do not map to a valid account name and two names that map to the same account name.
+
+### Upgrade
+
+ClickHouse is converted by platform migration 65.
+
+- The migration suspends every ClickHouse release until the new cozystack-controller and cozystack-api run, then resumes it. On a test cluster the hold lasted 19 minutes. While it lasts, ClickHouse applications cannot be changed or deleted.
+- Its Job removes the tenant passwords from `<release>-credentials` and rotates the `backup` password once, because tenants could read it. Each ClickHouse instance restarts once for that rotation.
+- A release with a user named `backup`, `default` or `clickhouse_operator` is left out. Rename the user before the upgrade, and update the clients that log in as it.
+
+## MariaDB
+
+Each entry under `users` in a [MariaDB]({{% ref "/docs/next/applications/mariadb" %}}) application is an account.
+The account Secret stores the `mysql_native_password` hash of the password, and mariadb-operator applies it within seconds of a mint or a revoke.
+
+- `users.<name>.password` is ignored, and setting it draws a warning from the API. A `users.root` entry is ignored as before.
+- A password changed inside MariaDB, with `ALTER USER` or `SET PASSWORD`, is reverted by the operator. Mint instead.
+- `root` is the platform's account. It stays in `<release>-credentials`, which tenants can no longer read.
+- A user name longer than 63 characters, one that starts or ends with a character other than a letter or a digit (such as `_backup`), and two names that map to the same account name (such as `a.b` and `a-b`) are refused.
+- Removing a user from `users` drops the user from MariaDB.
+
+### Upgrade
+
+MariaDB is converted by platform migration 66.
+Its Job removes the tenant passwords from `<release>-credentials` and keeps `root` there.
+
+The `root` password is not rotated by the conversion.
+Tenants who could read `<release>-credentials` before the upgrade may know it, and it keeps working until a platform administrator rotates it.
+
+A release with a user name the new chart refuses is left out until the user is renamed.
+
+## MongoDB
+
+Each entry under `users` in a [MongoDB]({{% ref "/docs/next/applications/mongodb" %}}) application is an account.
+MongoDB computes its SCRAM verifiers itself, so the account Secret holds the password.
+The Percona operator applies a mint or a revoke within seconds, without restarting anything.
+
+- `users.<name>.password` is ignored, and setting it draws a warning from the API.
+- The per-user Secrets `<release>-user-<name>` are removed.
+- `databaseAdmin` is the platform's account. `<release>-credentials`, which holds its password and connection string, is no longer readable by tenants. Build the connection string of a declared user from the service address on the application page and a minted password.
+- Removing a user from `users` drops the user from MongoDB on the next upgrade of the release. That step needs a writable primary within five minutes, or the upgrade fails.
+- A user name that collides with a system user (`backup`, `clusterAdmin`, `clusterMonitor`, `databaseAdmin`, `userAdmin`), maps to an invalid account name (such as `_backup`), is longer than 63 characters, or maps to the same account name as another user is refused.
+
+### Upgrade
+
+MongoDB is converted by platform migration 67.
+Its source is the per-user `<release>-user-<name>` Secrets, and its Job deletes any of them that Helm leaves behind.
+
+Before the upgrade, move every client that logs in as `databaseAdmin` to a user declared under `users`: tenants lose access to that login, which was their only administrator account.
+The `databaseAdmin` password is not rotated, so it keeps working for anyone who read it before the upgrade.
+
+## RabbitMQ
+
+Each entry under `users` in a [RabbitMQ]({{% ref "/docs/next/applications/rabbitmq" %}}) application is an account.
+The broker hashes passwords itself, so the account Secret holds the password, and messaging-topology-operator applies a mint or a revoke within seconds.
+
+- `users.<name>.password` is ignored, and setting it draws a warning from the API.
+- The per-user Secrets are removed.
+- `<release>-default-user`, the administrator login of the cluster operator, is no longer readable by tenants. Chart users carry no tags, so tenants have no administrator login and no access to the management UI.
+- On a new application, and when a user is added, the first attempt to create the user fails because its account Secret does not exist yet. It converges on the retry about half a minute later.
+
+### Upgrade
+
+RabbitMQ is converted by platform migration 68.
+Its Job deletes any per-user Secret Helm leaves behind and hides `<release>-default-user` from tenants.
+
+Before the upgrade, move clients that log in with the `<release>-default-user` administrator, or use the management UI, to a declared user.
+The administrator password is not rotated, so it keeps working for anyone who read it before the upgrade.
+
+## Redis and Valkey
+
+A [Redis]({{% ref "/docs/next/applications/redis" %}}) or [Valkey]({{% ref "/docs/next/applications/valkey" %}}) application with `authEnabled` has one account, the `default` user.
+Its `Credential` is `redis-<name>.default` or `valkey-<name>.default`, and the account Secret holds the password.
+
+- A mint applies the new password at once on the running servers, with no restart and no failover.
+- Every mint and revoke disconnects all client connections, so no session opened with the old password stays open. Clients reconnect with the new password.
+- Replication, the Sentinels, the probes and the metrics exporter use an internal account of their own, `rf-internal`, so a mint does not affect them. Backups use the `default` password from the account Secret.
+- ACL users created at runtime are deleted within seconds, so no other login survives a revoke.
+- The `<release>-auth` Secret is gone.
+
+### Upgrade
+
+Redis is converted by platform migration 69 and Valkey by migration 70.
+Both seed the account Secret from `<release>-auth`, so the password does not change on upgrade.
+
+- The migrations suspend the releases until the new redis-operator runs, then resume them. On a test cluster the hold lasted 17 minutes.
+- Each existing instance then rolls its pods once, through a controlled failover. On a test cluster writes failed for about 15 seconds.
+- ACL users created at runtime are removed.
+
+## Bucket
+
+Each tenant user under `users` in a [Bucket]({{% ref "/docs/next/applications/bucket" %}}) is an account.
+The storage driver issues S3 keys itself, so a mint asks it for a new key pair rather than generating a password:
+the platform re-creates the user's `BucketAccess` and returns the new keys once.
+In the mint answer, `status.accessKeyID` is the access key and `status.password` is the secret key.
+Every mint changes both keys, and the previous pair stops working within seconds.
+
+- A mint waits up to 60 seconds for the driver. If it runs out, the API answers with a timeout error and shows no keys. The previous keys are already revoked by then, so mint again.
+- A revoke deletes the user's `BucketAccess`, and the user has no working keys until the next mint.
+- Changing a user's `readonly` or `storagePool` re-creates its `BucketAccess`, which the history records as a revoke. Mint new keys afterwards.
+- `<bucket>-<user>-credentials` keeps only the bucket name and the endpoint, and no keys.
+- A user with `platform: true`, such as the `system` user of the backup bucket, is not an account: its keys stay in `<bucket>-<user>-credentials`, which no tenant can read. Clearing `platform` revokes its keys and makes it an account.
+- A user name that maps to an invalid account name, is longer than 63 characters, or maps to the same account name as another user is refused.
+
+{{% alert color="info" %}}
+The `<bucket>-<user>-credentials` Secret is rendered from the grant the storage driver writes.
+If the bucket's release is installed before the driver grants access, the Secret is not rendered until the release is upgraded again.
+A fix that renders it once the grant exists, [cozystack/cozystack#5517](https://github.com/cozystack/cozystack/pull/5517), is pending.
+{{% /alert %}}
+
+### Upgrade
+
+Bucket is converted by platform migration 71, in one part.
+It keeps each existing user's `BucketAccess`, so the existing keys keep working until the first mint, and it removes the keys from the tenant-readable `<bucket>-<user>-credentials`.
+It marks the backup bucket's `system` user as `platform`.
+
+Before the upgrade, find the clients that read `accessKey` and `secretKey` from `<bucket>-<user>-credentials`: after the upgrade they get their keys from a mint.
