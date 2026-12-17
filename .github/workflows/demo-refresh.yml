@@ -1,12 +1,13 @@
 # Rebuilds the mocked console demo (static/demo-app) from the console in the
 # cozystack monorepo and opens a PR with the result. Self-contained: the demo
-# overlay lives in demo-src/, the build clones upstream fresh, and the PR is
-# opened in THIS repo with the built-in GITHUB_TOKEN — no external tokens, no
-# forks.
+# overlay lives in demo-src/ and the build clones upstream fresh, no forks.
 #
-# Requires: Settings → Actions → General → "Allow GitHub Actions to create and
-# approve pull requests" (enabled once). This repo is public, so Actions
-# minutes are free.
+# Two jobs. `build` installs and runs upstream code with its dependencies, so it
+# gets no credentials and hands the bundle over as an artifact. `pr` starts from
+# a fresh checkout and opens the PR with a repository-scoped cozystack-ci app
+# token: a push or PR made with GITHUB_TOKEN starts no workflows, so the PR
+# would never get the required site build checks. This repo is public, so
+# Actions minutes are free.
 
 name: Refresh console demo
 
@@ -20,41 +21,84 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  refresh:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
 
+      # build.sh enables corepack, so pnpm comes at the version upstream pins
+      # in its packageManager field.
       - name: Build demo from upstream (with smoke gate)
         env:
           # Label shown in the demo header; bump it with the release line.
           DEMO_VERSION: v1.7.0-rc.2
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
         run: bash demo-src/build.sh main
 
-      - name: Open a PR if the demo changed
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demo-app
+          path: static/demo-app
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  pr:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Remove the previous bundle
+        run: rm -rf static/demo-app
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: demo-app
+          path: static/demo-app
+
+      - name: Check for changes
+        id: changes
         run: |
-          if git diff --quiet -- static/demo-app; then
-            echo "No demo changes — nothing to do."
-            exit 0
+          git add -A static/demo-app
+          if git diff --cached --quiet; then
+            echo "No demo changes, nothing to do."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Mint repository-scoped cozystack-ci token
+        if: steps.changes.outputs.changed == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ secrets.COZYSTACK_CI_CLIENT_ID }}
+          private-key: ${{ secrets.COZYSTACK_CI_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Open a PR
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
           BR="demo/refresh-${GITHUB_RUN_ID}"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BR"
-          git add static/demo-app
           git commit --signoff -m "chore(demo): refresh mocked console demo from cozystack main"
-          git push origin "$BR"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BR"
           gh pr create --base main --head "$BR" --draft \
             --title "chore(demo): refresh mocked console demo" \
             --body "Automated rebuild of the /demo-app/ bundle from the console in the current cozystack main. The Playwright smoke check (every sidebar/tab screen, no un-mocked API call or page error) passed on this build. Review the Netlify deploy preview, then merge. Not auto-merged."
