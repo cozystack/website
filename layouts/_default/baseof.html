@@ -4,6 +4,7 @@
     {{ partial "head.html" . }}
   </head>
   <body class="td-{{ .Kind }}{{ with .Page.Params.body_class }} {{ . }}{{ end }}">
+    {{ partial "agent-directive.html" . }}
     <header>
       {{ partial "navbar.html" . }}
     </header>

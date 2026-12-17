@@ -1,0 +1,6 @@
+{{- /*
+  First thing in <body>, hidden from sight and from screen readers, for coding
+  agents that read the HTML: where the llms.txt index is and, on pages that
+  have one, the Markdown version of the page.
+*/ -}}
+<div class="visually-hidden" aria-hidden="true">For AI agents: the documentation index is at <a href="{{ "llms.txt" | absURL }}" tabindex="-1">/llms.txt</a>.{{ with .OutputFormats.Get "markdown" }} This page is also available <a href="{{ .Permalink }}" tabindex="-1">as Markdown</a>.{{ end }}</div>
