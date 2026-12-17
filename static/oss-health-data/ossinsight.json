@@ -2,96 +2,133 @@
   "periods": {
     "month": {
       "description": "Last 30 days",
-      "issues_closed": "278",
-      "issues_opened": "322",
+      "issues_closed": "274",
+      "issues_opened": "255",
       "label": "Month",
       "languages": [
         {
           "name": "Go",
-          "value": "6,202,632"
+          "value": "8,919,927"
         },
         {
           "name": "Shell",
-          "value": "5,011,163"
+          "value": "5,580,651"
         },
         {
           "name": "TypeScript",
-          "value": "930,340"
+          "value": "1,135,133"
         },
         {
           "name": "Go Template",
-          "value": "594,691"
+          "value": "656,391"
         },
         {
           "name": "Makefile",
-          "value": "194,085"
+          "value": "210,152"
         }
       ],
       "range": {
-        "from": "2026-10-02",
-        "to": "2026-11-01"
+        "from": "2026-11-01",
+        "to": "2026-12-01"
       },
       "summary_cards": [
         {
           "label": "Stars",
-          "value": "2,377"
+          "value": "2,415"
         },
         {
           "label": "Forks",
-          "value": "216"
+          "value": "229"
         },
         {
           "label": "Watchers",
-          "value": "25"
+          "value": "24"
         },
         {
           "label": "Open Issues",
-          "value": "800"
+          "value": "744"
         },
         {
           "label": "Commits",
-          "value": "445"
+          "value": "711"
         },
         {
           "label": "PRs Merged",
-          "value": "159"
+          "value": "145"
         }
       ],
       "top_contributors": [
         {
-          "name": "lexfrei",
-          "url": "https://github.com/lexfrei",
-          "value": "213"
+          "name": "kitsunoff",
+          "url": "https://github.com/kitsunoff",
+          "value": "208"
         },
         {
           "name": "scooby87",
           "url": "https://github.com/scooby87",
-          "value": "36"
+          "value": "137"
+        },
+        {
+          "name": "lexfrei",
+          "url": "https://github.com/lexfrei",
+          "value": "87"
         },
         {
           "name": "myasnikovdaniil",
           "url": "https://github.com/myasnikovdaniil",
-          "value": "33"
+          "value": "55"
         },
         {
           "name": "mattia-eleuteri",
           "url": "https://github.com/mattia-eleuteri",
-          "value": "30"
+          "value": "53"
         },
         {
-          "name": "IvanHunters",
-          "url": "https://github.com/IvanHunters",
+          "name": "kvaps",
+          "url": "https://github.com/kvaps",
+          "value": "44"
+        },
+        {
+          "name": "lllamnyp",
+          "url": "https://github.com/lllamnyp",
+          "value": "37"
+        },
+        {
+          "name": "androndo",
+          "url": "https://github.com/androndo",
           "value": "29"
-        },
-        {
-          "name": "themoriarti",
-          "url": "https://github.com/themoriarti",
-          "value": "27"
         },
         {
           "name": "yankawai",
           "url": "https://github.com/yankawai",
-          "value": "22"
+          "value": "16"
+        },
+        {
+          "name": "IvanHunters",
+          "url": "https://github.com/IvanHunters",
+          "value": "11"
+        }
+      ],
+      "top_pr_authors": [
+        {
+          "name": "kvaps",
+          "url": "https://github.com/kvaps",
+          "value": "33"
+        },
+        {
+          "name": "myasnikovdaniil",
+          "url": "https://github.com/myasnikovdaniil",
+          "value": "31"
+        },
+        {
+          "name": "lexfrei",
+          "url": "https://github.com/lexfrei",
+          "value": "29"
+        },
+        {
+          "name": "mattia-eleuteri",
+          "url": "https://github.com/mattia-eleuteri",
+          "value": "23"
         },
         {
           "name": "androndo",
@@ -99,298 +136,261 @@
           "value": "19"
         },
         {
-          "name": "kvaps",
-          "url": "https://github.com/kvaps",
-          "value": "10"
+          "name": "scooby87",
+          "url": "https://github.com/scooby87",
+          "value": "17"
         },
         {
-          "name": "yrahman82",
-          "url": "https://github.com/yrahman82",
-          "value": "6"
-        }
-      ],
-      "top_pr_authors": [
+          "name": "cozystack-ci[bot]",
+          "url": "https://github.com/apps/cozystack-ci",
+          "value": "14"
+        },
         {
           "name": "yankawai",
           "url": "https://github.com/yankawai",
-          "value": "70"
+          "value": "14"
         },
         {
-          "name": "lexfrei",
-          "url": "https://github.com/lexfrei",
-          "value": "48"
-        },
-        {
-          "name": "github-actions[bot]",
-          "url": "https://github.com/apps/github-actions",
-          "value": "47"
-        },
-        {
-          "name": "myasnikovdaniil",
-          "url": "https://github.com/myasnikovdaniil",
-          "value": "39"
-        },
-        {
-          "name": "mattia-eleuteri",
-          "url": "https://github.com/mattia-eleuteri",
-          "value": "30"
+          "name": "kitsunoff",
+          "url": "https://github.com/kitsunoff",
+          "value": "11"
         },
         {
           "name": "themoriarti",
           "url": "https://github.com/themoriarti",
-          "value": "22"
-        },
-        {
-          "name": "androndo",
-          "url": "https://github.com/androndo",
-          "value": "9"
-        },
-        {
-          "name": "yrahman82",
-          "url": "https://github.com/yrahman82",
-          "value": "8"
-        },
-        {
-          "name": "tym83",
-          "url": "https://github.com/tym83",
-          "value": "7"
-        },
-        {
-          "name": "IvanHunters",
-          "url": "https://github.com/IvanHunters",
-          "value": "6"
+          "value": "11"
         }
       ]
     },
     "quarter": {
       "description": "Last 90 days",
-      "issues_closed": "822",
-      "issues_opened": "946",
+      "issues_closed": "903",
+      "issues_opened": "921",
       "label": "Quarter",
       "languages": [
         {
           "name": "Go",
-          "value": "6,202,632"
+          "value": "8,919,927"
         },
         {
           "name": "Shell",
-          "value": "5,011,163"
+          "value": "5,580,651"
         },
         {
           "name": "TypeScript",
-          "value": "930,340"
+          "value": "1,135,133"
         },
         {
           "name": "Go Template",
-          "value": "594,691"
+          "value": "656,391"
         },
         {
           "name": "Makefile",
-          "value": "194,085"
+          "value": "210,152"
         }
       ],
       "range": {
-        "from": "2026-08-03",
-        "to": "2026-11-01"
+        "from": "2026-09-02",
+        "to": "2026-12-01"
       },
       "summary_cards": [
         {
           "label": "Stars",
-          "value": "2,377"
+          "value": "2,415"
         },
         {
           "label": "Forks",
-          "value": "216"
+          "value": "229"
         },
         {
           "label": "Watchers",
-          "value": "25"
+          "value": "24"
         },
         {
           "label": "Open Issues",
-          "value": "800"
+          "value": "744"
         },
         {
           "label": "Commits",
-          "value": "1,653"
+          "value": "1,948"
         },
         {
           "label": "PRs Merged",
-          "value": "658"
+          "value": "673"
         }
       ],
       "top_contributors": [
         {
           "name": "lexfrei",
           "url": "https://github.com/lexfrei",
-          "value": "590"
-        },
-        {
-          "name": "myasnikovdaniil",
-          "url": "https://github.com/myasnikovdaniil",
-          "value": "240"
-        },
-        {
-          "name": "IvanHunters",
-          "url": "https://github.com/IvanHunters",
-          "value": "197"
+          "value": "524"
         },
         {
           "name": "scooby87",
           "url": "https://github.com/scooby87",
-          "value": "162"
+          "value": "252"
+        },
+        {
+          "name": "kitsunoff",
+          "url": "https://github.com/kitsunoff",
+          "value": "208"
+        },
+        {
+          "name": "myasnikovdaniil",
+          "url": "https://github.com/myasnikovdaniil",
+          "value": "175"
         },
         {
           "name": "androndo",
           "url": "https://github.com/androndo",
-          "value": "113"
+          "value": "137"
         },
         {
-          "name": "kvaps",
-          "url": "https://github.com/kvaps",
-          "value": "79"
+          "name": "IvanHunters",
+          "url": "https://github.com/IvanHunters",
+          "value": "118"
         },
         {
           "name": "yankawai",
           "url": "https://github.com/yankawai",
-          "value": "75"
-        },
-        {
-          "name": "themoriarti",
-          "url": "https://github.com/themoriarti",
-          "value": "51"
+          "value": "115"
         },
         {
           "name": "mattia-eleuteri",
           "url": "https://github.com/mattia-eleuteri",
-          "value": "48"
+          "value": "112"
         },
         {
-          "name": "tym83",
-          "url": "https://github.com/tym83",
-          "value": "22"
+          "name": "kvaps",
+          "url": "https://github.com/kvaps",
+          "value": "87"
+        },
+        {
+          "name": "lllamnyp",
+          "url": "https://github.com/lllamnyp",
+          "value": "67"
         }
       ],
       "top_pr_authors": [
         {
           "name": "lexfrei",
           "url": "https://github.com/lexfrei",
-          "value": "262"
-        },
-        {
-          "name": "myasnikovdaniil",
-          "url": "https://github.com/myasnikovdaniil",
-          "value": "132"
+          "value": "202"
         },
         {
           "name": "yankawai",
           "url": "https://github.com/yankawai",
-          "value": "109"
+          "value": "115"
+        },
+        {
+          "name": "myasnikovdaniil",
+          "url": "https://github.com/myasnikovdaniil",
+          "value": "103"
         },
         {
           "name": "github-actions[bot]",
           "url": "https://github.com/apps/github-actions",
-          "value": "106"
+          "value": "81"
         },
         {
           "name": "mattia-eleuteri",
           "url": "https://github.com/mattia-eleuteri",
-          "value": "58"
-        },
-        {
-          "name": "IvanHunters",
-          "url": "https://github.com/IvanHunters",
-          "value": "46"
-        },
-        {
-          "name": "scooby87",
-          "url": "https://github.com/scooby87",
-          "value": "33"
-        },
-        {
-          "name": "themoriarti",
-          "url": "https://github.com/themoriarti",
-          "value": "27"
-        },
-        {
-          "name": "androndo",
-          "url": "https://github.com/androndo",
-          "value": "27"
+          "value": "70"
         },
         {
           "name": "kvaps",
           "url": "https://github.com/kvaps",
-          "value": "18"
+          "value": "42"
+        },
+        {
+          "name": "scooby87",
+          "url": "https://github.com/scooby87",
+          "value": "38"
+        },
+        {
+          "name": "IvanHunters",
+          "url": "https://github.com/IvanHunters",
+          "value": "38"
+        },
+        {
+          "name": "themoriarti",
+          "url": "https://github.com/themoriarti",
+          "value": "38"
+        },
+        {
+          "name": "androndo",
+          "url": "https://github.com/androndo",
+          "value": "34"
         }
       ]
     },
     "year": {
       "description": "Last 365 days",
-      "issues_closed": "2,224",
-      "issues_opened": "2,472",
+      "issues_closed": "2,436",
+      "issues_opened": "2,623",
       "label": "Year",
       "languages": [
         {
           "name": "Go",
-          "value": "6,202,632"
+          "value": "8,919,927"
         },
         {
           "name": "Shell",
-          "value": "5,011,163"
+          "value": "5,580,651"
         },
         {
           "name": "TypeScript",
-          "value": "930,340"
+          "value": "1,135,133"
         },
         {
           "name": "Go Template",
-          "value": "594,691"
+          "value": "656,391"
         },
         {
           "name": "Makefile",
-          "value": "194,085"
+          "value": "210,152"
         }
       ],
       "range": {
-        "from": "2025-11-01",
-        "to": "2026-11-01"
+        "from": "2025-12-01",
+        "to": "2026-12-01"
       },
       "summary_cards": [
         {
           "label": "Stars",
-          "value": "2,377"
+          "value": "2,415"
         },
         {
           "label": "Forks",
-          "value": "216"
+          "value": "229"
         },
         {
           "label": "Watchers",
-          "value": "25"
+          "value": "24"
         },
         {
           "label": "Open Issues",
-          "value": "800"
+          "value": "744"
         },
         {
           "label": "Commits",
-          "value": "5,050"
+          "value": "5,795"
         },
         {
           "label": "PRs Merged",
-          "value": "1,899"
+          "value": "2,050"
         }
       ],
       "top_contributors": [
         {
           "name": "lexfrei",
           "url": "https://github.com/lexfrei",
-          "value": "1,285"
+          "value": "1,390"
         },
         {
           "name": "myasnikovdaniil",
           "url": "https://github.com/myasnikovdaniil",
-          "value": "790"
+          "value": "862"
         },
         {
           "name": "claude",
@@ -400,12 +400,17 @@
         {
           "name": "IvanHunters",
           "url": "https://github.com/IvanHunters",
-          "value": "539"
+          "value": "524"
         },
         {
           "name": "kvaps",
           "url": "https://github.com/kvaps",
-          "value": "443"
+          "value": "458"
+        },
+        {
+          "name": "scooby87",
+          "url": "https://github.com/scooby87",
+          "value": "346"
         },
         {
           "name": "Arsolitt",
@@ -415,74 +420,69 @@
         {
           "name": "androndo",
           "url": "https://github.com/androndo",
-          "value": "211"
+          "value": "256"
         },
         {
-          "name": "scooby87",
-          "url": "https://github.com/scooby87",
-          "value": "208"
+          "name": "kitsunoff",
+          "url": "https://github.com/kitsunoff",
+          "value": "225"
         },
         {
-          "name": "lllamnyp",
-          "url": "https://github.com/lllamnyp",
-          "value": "109"
-        },
-        {
-          "name": "sircthulhu",
-          "url": "https://github.com/sircthulhu",
-          "value": "106"
+          "name": "mattia-eleuteri",
+          "url": "https://github.com/mattia-eleuteri",
+          "value": "147"
         }
       ],
       "top_pr_authors": [
         {
           "name": "lexfrei",
           "url": "https://github.com/lexfrei",
-          "value": "463"
+          "value": "492"
         },
         {
           "name": "myasnikovdaniil",
           "url": "https://github.com/myasnikovdaniil",
-          "value": "347"
+          "value": "378"
         },
         {
           "name": "github-actions[bot]",
           "url": "https://github.com/apps/github-actions",
-          "value": "333"
+          "value": "315"
         },
         {
           "name": "kvaps",
           "url": "https://github.com/kvaps",
-          "value": "255"
+          "value": "261"
         },
         {
           "name": "IvanHunters",
           "url": "https://github.com/IvanHunters",
-          "value": "164"
+          "value": "160"
         },
         {
           "name": "yankawai",
           "url": "https://github.com/yankawai",
-          "value": "109"
-        },
-        {
-          "name": "cozystack-bot",
-          "url": "https://github.com/cozystack-bot",
-          "value": "97"
+          "value": "123"
         },
         {
           "name": "mattia-eleuteri",
           "url": "https://github.com/mattia-eleuteri",
-          "value": "87"
+          "value": "110"
         },
         {
           "name": "androndo",
           "url": "https://github.com/androndo",
-          "value": "76"
+          "value": "95"
         },
         {
-          "name": "lllamnyp",
-          "url": "https://github.com/lllamnyp",
-          "value": "75"
+          "name": "cozystack-bot",
+          "url": "https://github.com/cozystack-bot",
+          "value": "87"
+        },
+        {
+          "name": "cozystack-ci[bot]",
+          "url": "https://github.com/apps/cozystack-ci",
+          "value": "83"
         }
       ]
     }
@@ -492,5 +492,5 @@
     "url": "https://ossinsight.io/analyze/cozystack/cozystack"
   },
   "title": "OSS Insight",
-  "updated_at": "2026-11-01T04:06:35Z"
+  "updated_at": "2026-12-01T04:09:27Z"
 }
