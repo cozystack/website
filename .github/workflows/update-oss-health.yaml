@@ -5,9 +5,10 @@ on:
   schedule:
     - cron: '0 4 1 * *'
 
+# The branch and the pull request go out as the cozystack-website GitHub App;
+# this token only checks out the repository and reads the GitHub API.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: update-oss-health
@@ -16,12 +17,17 @@ concurrency:
 jobs:
   update-oss-health:
     runs-on: ubuntu-latest
+    # Holds the App's key, for runs from main only.
+    environment: automation
 
     steps:
       - name: Checkout target repo
         uses: actions/checkout@v7
         with:
           ref: 'main'
+          # The push authenticates with the App token it is handed below; a
+          # persisted credential would be sent in its place.
+          persist-credentials: false
 
       - name: Setup Python
         uses: actions/setup-python@v6
@@ -35,11 +41,24 @@ jobs:
           make update-oss-health
           git status -s
 
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ vars.WEBSITE_APP_ID }}
+          private-key: ${{ secrets.WEBSITE_APP_PRIVATE_KEY }}
+          owner: cozystack
+          repositories: website
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Commit & push changes
         id: commit
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "cozystack-website[bot]"
+          git config user.email "369852808+cozystack-website[bot]@users.noreply.github.com"
           git add data/oss-health static/oss-health-data content/en/oss-health
           if git diff --cached --quiet; then
             echo "No changes to commit"
@@ -48,14 +67,16 @@ jobs:
           fi
           git branch -D update-oss-health || true
           git checkout -b update-oss-health
-          git commit --signoff -m "[oss-health] Update monthly OSS health snapshot $(date -u +'%Y-%m-%d %H:%M:%S')"
-          git push --force --set-upstream origin update-oss-health
+          git -c core.hooksPath=/dev/null commit --signoff -m "[oss-health] Update monthly OSS health snapshot $(date -u +'%Y-%m-%d %H:%M:%S')"
+          # The token goes to the push alone, not into .git/config.
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$APP_TOKEN" | base64 -w0)" \
+            -c core.hooksPath=/dev/null push --force --set-upstream origin update-oss-health
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: Open pull request if not exists
         if: steps.commit.outputs.changed == 'true'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           pr_state=$(gh pr view update-oss-health --json state --jq .state 2>/dev/null || echo "")
           echo "Current PR state: ${pr_state:-NONE}"

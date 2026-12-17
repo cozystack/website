@@ -1,12 +1,13 @@
 # Rebuilds the mocked console demo (static/demo-app) from the console in the
 # cozystack monorepo and opens a PR with the result. Self-contained: the demo
 # overlay lives in demo-src/, the build clones upstream fresh, and the PR is
-# opened in THIS repo with the built-in GITHUB_TOKEN — no external tokens, no
-# forks.
+# opened in THIS repo — no forks.
 #
-# Requires: Settings → Actions → General → "Allow GitHub Actions to create and
-# approve pull requests" (enabled once). This repo is public, so Actions
-# minutes are free.
+# The branch and the PR go out as the cozystack-website GitHub App, whose key
+# the `automation` environment holds for runs from main. The build runs
+# upstream code, so it gets a job of its own without the environment; the
+# publish job takes only the built static/demo-app from it, as an artifact, and
+# runs nothing it produced. This repo is public, so Actions minutes are free.
 
 name: Refresh console demo
 
@@ -20,14 +21,15 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  refresh:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -40,21 +42,85 @@ jobs:
           DEMO_VERSION: v1.7.0-rc.2
         run: bash demo-src/build.sh main
 
-      - name: Open a PR if the demo changed
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Upload the built demo
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-app
+          path: static/demo-app
+          # The demo has no dot-files, and nothing of the build's should arrive
+          # in the publish job unasked.
+          include-hidden-files: false
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: automation
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the built demo
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: demo-app
+          path: ${{ runner.temp }}/demo-app
+
+      # The artifact comes from a job that ran upstream code: take it as data
+      # only, and never let it carry git metadata into the commit.
+      - name: Stage the demo
+        id: stage
         run: |
-          if git diff --quiet -- static/demo-app; then
-            echo "No demo changes — nothing to do."
-            exit 0
+          metadata="$(find "$RUNNER_TEMP/demo-app" \( -name .git -o -name .gitmodules \) -print)"
+          if [ -n "$metadata" ]; then
+            echo "::error::the built demo carries git metadata: ${metadata//$'\n'/, }"
+            exit 1
           fi
+          # Replaced, not overlaid, so files the build no longer emits go too.
+          rm -rf static/demo-app
+          mv "$RUNNER_TEMP/demo-app" static/demo-app
+          git -c core.hooksPath=/dev/null add --all -- static/demo-app
+          # Captured rather than piped into grep -q: under pipefail an early
+          # grep exit can turn a match into a failed, and so skipped, test.
+          gitlinks="$(git -c core.hooksPath=/dev/null diff --cached --raw -- static/demo-app | awk '$2 == "160000"')"
+          if [ -n "$gitlinks" ]; then
+            echo "::error::staging the built demo added a submodule: $gitlinks"
+            exit 1
+          fi
+          if git -c core.hooksPath=/dev/null diff --cached --quiet -- static/demo-app; then
+            echo "No demo changes — nothing to do."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate GitHub App token
+        id: app-token
+        if: steps.stage.outputs.changed == 'true'
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ vars.WEBSITE_APP_ID }}
+          private-key: ${{ secrets.WEBSITE_APP_PRIVATE_KEY }}
+          owner: cozystack
+          repositories: website
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Open a PR
+        if: steps.stage.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
           BR="demo/refresh-${GITHUB_RUN_ID}"
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BR"
-          git add static/demo-app
-          git commit --signoff -m "chore(demo): refresh mocked console demo from cozystack main"
-          git push origin "$BR"
+          git -c core.hooksPath=/dev/null config user.name "cozystack-website[bot]"
+          git -c core.hooksPath=/dev/null config user.email "369852808+cozystack-website[bot]@users.noreply.github.com"
+          git -c core.hooksPath=/dev/null checkout -b "$BR"
+          git -c core.hooksPath=/dev/null commit --signoff -m "chore(demo): refresh mocked console demo from cozystack main"
+          # The token goes to this push alone, not into .git/config.
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+            -c core.hooksPath=/dev/null push origin "$BR"
           gh pr create --base main --head "$BR" --draft \
             --title "chore(demo): refresh mocked console demo" \
             --body "Automated rebuild of the /demo-app/ bundle from the console in the current cozystack main. The Playwright smoke check (every sidebar/tab screen, no un-mocked API call or page error) passed on this build. Review the Netlify deploy preview, then merge. Not auto-merged."

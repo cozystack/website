@@ -17,6 +17,13 @@
 #     NOT be set — it would shadow the subscription and bill metered API.
 #   api-key: ANTHROPIC_API_KEY must be set (prefer an org-owned key).
 #
+# Publishing: at the end of a run hack/i18n/publish.sh pushes the week branch
+# and opens or comments on its PR, so gh must be authenticated. With
+# I18N_PUBLISH=defer the run stops after the local commit and prints the
+# publish.sh call instead. CI defers: it translates in a job that runs
+# third-party tooling and holds no GitHub write credential, and publishes from
+# another job that does.
+#
 # Usage: hack/i18n/run-daily.sh [--lang ru] [--limit N]
 set -euo pipefail
 
@@ -115,9 +122,16 @@ else
   exit 1
 fi
 
+PUBLISH="${I18N_PUBLISH:-now}"
+if [ "$PUBLISH" != now ] && [ "$PUBLISH" != defer ]; then
+  echo "error: I18N_PUBLISH='$PUBLISH' is not supported (now or defer)." >&2
+  exit 1
+fi
+
 # Publishing needs gh. Without this check an unauthenticated runner would spend a
-# full run of model calls and only fail at `gh pr create`.
-if ! gh auth status >/dev/null 2>&1; then
+# full run of model calls and only fail at `gh pr create`. A deferred run is
+# published by whoever holds the credential, later.
+if [ "$PUBLISH" = now ] && ! gh auth status >/dev/null 2>&1; then
   echo "error: gh is not authenticated — run 'gh auth login' or set GH_TOKEN." >&2
   exit 1
 fi
@@ -235,6 +249,21 @@ echo "== i18n run $(date -u +%Y-%m-%dT%H:%MZ) (auth=$AUTH_MODE) =="
 "$PY" hack/i18n/translate.py "$@"
 
 # --------------------------------------------------------------- collect output
+FINDINGS="hack/i18n/last-run-findings.md"
+
+# $1 is new (this run committed translations on $BRANCH) or none.
+publish() {
+  if [ "$PUBLISH" = defer ]; then
+    echo "publishing deferred — to publish: hack/i18n/publish.sh $BRANCH $1"
+    # Under Actions, hand both to the job that publishes.
+    if [ -n "${GITHUB_OUTPUT:-}" ]; then
+      printf 'branch=%s\nresult=%s\n' "$BRANCH" "$1" >> "$GITHUB_OUTPUT"
+    fi
+    return 0
+  fi
+  "$REPO_ROOT/hack/i18n/publish.sh" "$BRANCH" "$1"
+}
+
 LANG_PATHS=()
 while IFS= read -r code; do
   # Only existing dirs: `git stash`/`git add` fail hard on a pathspec that
@@ -246,16 +275,12 @@ if [ ${#LANG_PATHS[@]} -eq 0 ] || [ -z "$(git status --porcelain -- "${LANG_PATH
   echo "no new translations this run — nothing to publish."
   # Nothing to publish still isn't nothing to report: the run may have stopped
   # early on the usage limit or skipped pages on error. Persist the report to the
-  # durable state dir unconditionally, and also post it to this week's PR when one
-  # is already open. On the first run of a week (no PR yet) the state-dir copy is
-  # the record — no dependence on the operator having wired up cron log capture.
-  FINDINGS="hack/i18n/last-run-findings.md"
+  # durable state dir unconditionally; publish.sh also posts it to this week's PR
+  # when one is already open. On the first run of a week (no PR yet) the
+  # state-dir copy is the record — no dependence on the operator having wired up
+  # cron log capture.
   persist_report "$FINDINGS"
-  if [ -f "$FINDINGS" ] && \
-     [ "$(gh pr view "$BRANCH" --json state -q .state 2>/dev/null || echo NONE)" = "OPEN" ]; then
-    { printf '#### Run %s (no new pages published)\n\n' "$(date -u +%Y-%m-%d\ %H:%MZ)"; cat "$FINDINGS"; } \
-      | gh pr comment "$BRANCH" --body-file -
-  fi
+  publish none
   exit 0
 fi
 
@@ -282,45 +307,6 @@ Machine review gate: translation, back-translation meaning check, and two
 native virtual reviewers (technical editor + Cozystack maintainer). Pages that
 did not clear the gate are stamped auto-reviewed-with-findings. Native owners
 ratify asynchronously; source_digest tracks freshness."
-git push --quiet -u origin "$BRANCH"
-
-# Open a PR only if this week's branch has no OPEN one. `gh pr view` resolves the
-# branch's most recent PR regardless of state, so a merged PR would otherwise
-# look like "a PR exists" and the week's later work would sit on an orphan branch.
-PR_BODY="Automated translation run. Touches \`content/<lang>/\` only — no changes to code, layouts, config, or the English source.
-
-This PR collects **this week's** translations; the pipeline runs daily and pushes onto this branch, so please review and merge it at the end of the week.
-
-Each page went through the machine review gate: translation, a back-translation meaning check, and two virtual reviewers prompted as native speakers (technical editor + Cozystack maintainer). Pages that cleared it are stamped \`translation_review: auto-reviewed\`; pages where findings stayed open are stamped \`auto-reviewed-with-findings\` — review those first. The reviewers are the same model as the translator, so this gate measures self-consistency, not human ratification.
-
-Every localized page carries a machine-translation banner linking to the English original until a native speaker sets \`translation_review: ratified\`."
-
-PR_STATE="$(gh pr view "$BRANCH" --json state -q .state 2>/dev/null || echo NONE)"
-if [ "$PR_STATE" != "OPEN" ]; then
-  # No `|| true` here (or on the comment below): commits are already pushed, so a
-  # failed `gh` call must fail the run — a cron exit 0 with pushed commits and no
-  # PR would be indistinguishable from a good run.
-  gh pr create --base main --head "$BRANCH" \
-    --title "i18n: translation update, week $(date -u +%G-W%V)" \
-    --body "$PR_BODY"
-fi
-
-# Surface what the reviewers actually found. A "-with-findings" stamp with no
-# record of the finding is not something a maintainer can act on.
-#
-# This goes in a COMMENT, not the PR body: the body would have to be rewritten
-# every day, and each rewrite would drop the previous days' findings — the PR
-# accumulates a week of runs, but the report file only ever holds the last one.
-# Comments accumulate on their own, so the thread ends up being the week's log.
-FINDINGS="hack/i18n/last-run-findings.md"
 persist_report "$FINDINGS"
-if [ -f "$FINDINGS" ]; then
-  { printf '#### Run %s\n\n' "$(date -u +%Y-%m-%d\ %H:%MZ)"; cat "$FINDINGS"; } \
-    | gh pr comment "$BRANCH" --body-file -
-fi
-
-# There is deliberately no auto-merge code path: "nothing reaches the production
-# site without a maintainer merging it" is a property of this script, not a
-# default that one config word away stops being true.
-echo "PR left open for a maintainer to review and merge (weekly)."
+publish new
 echo "== done =="
