@@ -17,9 +17,9 @@ Log storages are configured through the monitoring hub parameters. Each tenant c
 
 | Parameter | Description | Type | Default |
 |-----------|-------------|------|---------|
-| `logsStorages` | Array of log storage configurations | `[]object` | `[]` |
+| `logsStorages` | Array of log storage configurations | `[]object` | One storage named `generic` with the defaults below |
 | `logsStorages[i].name` | Name of the storage instance | `string` | `""` |
-| `logsStorages[i].retentionPeriod` | Retention period for logs (e.g., "30d") | `string` | `"1"` |
+| `logsStorages[i].retentionPeriod` | Retention period for logs. A number without a unit counts months, so the default keeps one month; give `h`, `d`, `w` or `y` for other periods (for example `"7d"`) | `string` | `"1"` |
 | `logsStorages[i].storage` | Persistent volume size | `string` | `"10Gi"` |
 | `logsStorages[i].storageClassName` | StorageClass for data persistence | `string` | `"replicated"` |
 
