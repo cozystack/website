@@ -14,9 +14,10 @@ on:
     - cron: '0 5 3 * *'
   workflow_dispatch:
 
+# The branch and the pull request go out as the cozystack-website GitHub App;
+# this token only checks out the repository.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: fetch-telemetry
@@ -25,11 +26,16 @@ concurrency:
 jobs:
   fetch-telemetry:
     runs-on: ubuntu-latest
+    # Holds the App's key, for runs from main only.
+    environment: automation
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           ref: 'main'
+          # The push authenticates with the App token it is handed below; a
+          # persisted credential would be sent in its place.
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -63,21 +69,37 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Generate GitHub App token
+        id: app-token
+        if: steps.changes.outputs.changed == 'true'
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.WEBSITE_CLIENT_ID }}
+          private-key: ${{ secrets.WEBSITE_APP_PRIVATE_KEY }}
+          owner: cozystack
+          repositories: website
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Commit and push
         if: steps.changes.outputs.changed == 'true'
+        env:
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "cozystack-website[bot]"
+          git config user.email "369852808+cozystack-website[bot]@users.noreply.github.com"
           git add static/oss-health-data/telemetry.json
           git branch -D update-telemetry || true
           git checkout -b update-telemetry
-          git commit --signoff -m "[oss-health] Update telemetry snapshot for ${{ steps.period.outputs.year }}-${{ steps.period.outputs.month }}"
-          git push --force --set-upstream origin update-telemetry
+          git -c core.hooksPath=/dev/null commit --signoff -m "[oss-health] Update telemetry snapshot for ${{ steps.period.outputs.year }}-${{ steps.period.outputs.month }}"
+          # The token goes to the push alone, not into .git/config.
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$APP_TOKEN" | base64 -w0)" \
+            -c core.hooksPath=/dev/null push --force --set-upstream origin update-telemetry
 
       - name: Open pull request if not exists
         if: steps.changes.outputs.changed == 'true'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           pr_state=$(gh pr view update-telemetry --json state --jq .state 2>/dev/null || echo "")
           echo "Current PR state: ${pr_state:-NONE}"
