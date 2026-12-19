@@ -65,8 +65,11 @@ try {
     try { Clear-TokenFolder } catch { throw 'vGPU license token cleanup failed' }
 }
 
+# NVIDIA's guide and installed drivers disagree on the ServiceName; accept either.
+$services = @(Get-Service -Name 'NVDisplay.ContainerLocalSystem', 'NvDisplayContainer' -ErrorAction SilentlyContinue)
+if ($services.Count -eq 0) { throw 'vGPU license client service not found' }
 try {
-    Restart-Service -Name NvDisplayContainer -ErrorAction Stop
+    foreach ($service in $services) { Restart-Service -Name $service.Name -ErrorAction Stop }
 } catch {
     throw 'vGPU license client restart failed'
 }

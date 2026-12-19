@@ -94,9 +94,9 @@ $Principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccou
 Register-ScheduledTask -TaskName 'Cozystack-vGPU-License' -Action $Action -Trigger $Trigger -Principal $Principal -Force
 ```
 
-On every start the task clears `%SystemDrive%\Program Files\NVIDIA Corporation\vGPU Licensing\ClientConfigToken`, copies the token from the disk if there is one, and restarts `NvDisplayContainer`.
+On every start the task clears `%SystemDrive%\Program Files\NVIDIA Corporation\vGPU Licensing\ClientConfigToken`, copies the token from the disk if there is one, and restarts the licensing client service, `NVDisplay.ContainerLocalSystem` or `NvDisplayContainer`; it fails if neither exists.
 
-Two limits have no Linux equivalent. **An AtStartup task is not guaranteed to run before `NvDisplayContainer`**, so the service may already have read an old token. And the token sits on the system disk, so it can end up in snapshots, clones and exports.
+Two limits have no Linux equivalent. **An AtStartup task is not guaranteed to run before the licensing client service**, so the service may already have read an old token. And the token sits on the system disk, so it can end up in snapshots, clones and exports.
 
 ## Rotation and entitlement changes
 

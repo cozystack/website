@@ -39,12 +39,18 @@ Describe 'Platform vGPU guest token' {
             $Events.Add('copy')
             & $CopyItemCmdlet -LiteralPath $LiteralPath -Destination $Destination -ErrorAction Stop
         }
-        $Client = @{ State = 'Running'; Restarts = 0 }
+        $Client = @{ State = 'Running'; Restarts = 0; Name = $null }
+        $Installed = [System.Collections.Generic.List[string]]::new()
+        $Installed.Add('NVDisplay.ContainerLocalSystem')
+        Mock Get-Service {
+            @($Name | Where-Object { $Installed -contains $_ } | ForEach-Object { [pscustomobject]@{ Name = $_ } })
+        }
         Mock Restart-Service {
             $Client.State | Should -Be 'Running'
             $Events.Add('restart')
             $Client.State = 'Restarted'
             $Client.Restarts++
+            $Client.Name = $Name
         }
         Mock Set-ItemProperty { throw 'Registry writes are forbidden' }
     }
@@ -58,7 +64,7 @@ Describe 'Platform vGPU guest token' {
         @($Events) -join ',' | Should -Be 'cleanup,copy,restart'
         (@(Get-ChildItem -LiteralPath $Folder).Name -join ',') | Should -Be 'client_configuration_token.tok'
         Get-Content -LiteralPath (Join-Path $Folder 'client_configuration_token.tok') | Should -Be 'SYNTHETIC-TOKEN-A'
-        Should -Invoke Restart-Service -Times 1 -Exactly -ParameterFilter { $Name -eq 'NvDisplayContainer' }
+        Should -Invoke Restart-Service -Times 1 -Exactly -ParameterFilter { $Name -eq 'NVDisplay.ContainerLocalSystem' }
         Should -Invoke Set-ItemProperty -Times 0
         $Client.State | Should -Be 'Restarted'
         $Client.Restarts | Should -Be 1
@@ -142,6 +148,22 @@ Describe 'Platform vGPU guest token' {
         } finally {
             $handle.Dispose()
         }
+    }
+
+    It 'restarts the licensing client registered as <Service>' -ForEach @(
+        @{ Service = 'NVDisplay.ContainerLocalSystem' }, @{ Service = 'NvDisplayContainer' }
+    ) {
+        $Installed.Clear()
+        $Installed.Add($Service)
+        & $Asset -TestRoot $Root
+        $Client.Name | Should -Be $Service
+        Should -Invoke Restart-Service -Times 1 -Exactly
+    }
+
+    It 'fails when no licensing client service exists' {
+        $Installed.Clear()
+        { & $Asset -TestRoot $Root } | Should -Throw '*vGPU license client service not found*'
+        Should -Invoke Restart-Service -Times 0
     }
 
     It 'reports service restart failure' {
