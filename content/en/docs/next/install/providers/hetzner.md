@@ -26,7 +26,11 @@ There are two options for network connectivity between Cozystack nodes in the cl
 
     For this option, dedicated servers must be deployed on [Hetzner robot](https://robot.hetzner.com/).
     Hetzner also requires using its own load balancer, RobotLB, in place of Cozystack's default MetalLB.
-    Cozystack includes RobotLB as an optional component since release v0.35.0.
+    Cozystack includes RobotLB as an optional component since release v0.35.0. In v1.8 and earlier the component runs robotlb, and later releases run [go-robotlb](https://github.com/aenix-io/go-robotlb).
+
+    Before upgrading a v1.8 cluster that uses RobotLB, read [Switching from robotlb](https://github.com/aenix-io/go-robotlb/blob/v0.1.0/docs/switching-from-robotlb.md). For example, a new load balancer without the `robotlb/lb-location` annotation no longer defaults to `hel1`, and a Service with `loadBalancerSourceRanges` is refused.
+
+    Also remove any `robotlb.image` override from the `cozystack.hetzner-robotlb` Package, such as the image tag workaround for robotlb 0.1.0. go-robotlb does not publish those tags, so the controller pod would fail to pull its image.
     
 -   **Using only dedicated servers' public IPs.**
     This option is valid for a proof-of-concept installation, but not recommended for production.
@@ -38,8 +42,7 @@ Complete the following steps to prepare your servers for installing Cozystack:
 
 1.  Make network configuration settings in Hetzner (only for the **vSwitch subnet** option).
 
-    Complete the steps from the [Prerequisites section](https://github.com/Intreecom/robotlb/blob/master/README.md#prerequisites)
-    of RobotLB's README:
+    Connect the servers to a Hetzner Cloud network, so that the load balancers RobotLB creates can reach them over it:
 
     1.  Create a [vSwitch](https://docs.hetzner.com/cloud/networks/connect-dedi-vswitch/).
     2.  Use it to assign IPs to your dedicated servers on Hetzner.
@@ -413,6 +416,8 @@ Now it needs a token to create a load balancer resource in Hetzner.
           --from-literal=ROBOTLB_HCLOUD_TOKEN="$ROBOTLB_HCLOUD_TOKEN" \
           --from-literal=ROBOTLB_DEFAULT_NETWORK="$ROBOTLB_DEFAULT_NETWORK"
         ```
+
+        In this case, RobotLB uses only the nodes' IPv4 `InternalIP` addresses as load balancer targets, so each node's `InternalIP` must be its address in the vSwitch subnet. The `advertisedSubnets` value from step 2.1 sets the kubelet's node IP to that address.
 
     -   If you're using **public IPs only** (no vSwitch), omit `ROBOTLB_DEFAULT_NETWORK`:
 
