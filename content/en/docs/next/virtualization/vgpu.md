@@ -175,13 +175,13 @@ NVIDIA License System supports CLS or DLS. The licensing client running inside t
 
 The host vGPU Manager DaemonSet does not request a license — it only enables SR-IOV and loads `nvidia.ko`. Licensing is consumed entirely by the guest. The gpu-operator chart's `driver.licensingConfig.secretName` would mount the Secret into the **driver pod on the host**, where it has no effect for SR-IOV vGPU; do not wire the licensing Secret through it.
 
-For platform-licensed GPU classes, use the [guest licensing reference]({{% ref "/docs/next/virtualization/vgpu-licensing" %}}). The platform delivers `client_configuration_token.tok` and `gridd.conf` on a disk labelled `GPULICENSE`. The Linux reference prepares a token-only memory-backed directory before the licensing client; the Windows reference has persistent-token and startup-order limitations described in that guide. Rotation requires a new VMI, not an OS reboot inside the same VMI.
+For platform-licensed GPU classes, use the [guest licensing reference]({{% ref "/docs/next/virtualization/vgpu-licensing" %}}). The platform delivers `client_configuration_token.tok` and `gridd.conf` on a CD-ROM labelled `GPULICENSE`. The Linux reference prepares a token-only memory-backed directory before the licensing client; the Windows reference has persistent-token and startup-order limitations described in that guide. Rotation requires a new VMI, not an OS reboot inside the same VMI.
 
 Do not put platform tokens in cloud-init, containerDisk overlays or shared images. A BYOL class has no platform `license`; its tenant configures licensing separately, in an image that does not run the platform reference unit or startup task.
 
 ### Manual licensing for raw entries and BYOL classes
 
-A VM with raw `name` entries, or one on a BYOL class, gets no platform token: its tenant licenses the guest, for example by delivering its own token and `gridd.conf` through cloud-init. This is not for platform-licensed classes, whose token comes on the `GPULICENSE` disk. Use an image that does not run the platform reference unit or startup task: on Linux it points the licensing client at its own token directory, and on Windows it clears the default token folder at every boot.
+A VM with raw `name` entries, or one on a BYOL class, gets no platform token: its tenant licenses the guest, for example by delivering its own token and `gridd.conf` through cloud-init. This is not for platform-licensed classes, whose token comes on the `GPULICENSE` CD-ROM. Use an image that does not run the platform reference unit or startup task: on Linux it points the licensing client at its own token directory, and on Windows it clears the default token folder at every boot.
 
 ```yaml
 # inside the VirtualMachine cloudInitNoCloud userData

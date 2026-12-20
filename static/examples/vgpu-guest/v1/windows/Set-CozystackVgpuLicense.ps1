@@ -50,8 +50,17 @@ try {
     $volumes = @(Get-Volume -ErrorAction Stop | Where-Object { $_.FileSystemLabel -ceq 'GPULICENSE' })
     if ($volumes.Count -gt 1) { throw 'Ambiguous media' }
     if ($volumes.Count -eq 1) {
-        if (-not $volumes[0].Path) { throw 'Missing volume path' }
-        $source = Join-Path $volumes[0].Path 'client_configuration_token.tok'
+        # A CD-ROM normally gets a drive letter, and a plain drive path avoids relying on
+        # \\?\Volume{GUID}\ path support in Windows PowerShell 5.1.
+        $volume = $volumes[0]
+        if ($volume.PSObject.Properties['DriveLetter'] -and $volume.DriveLetter) {
+            $mediaRoot = '{0}:\' -f $volume.DriveLetter
+        } elseif ($volume.Path) {
+            $mediaRoot = $volume.Path
+        } else {
+            throw 'Missing volume path'
+        }
+        $source = Join-Path $mediaRoot 'client_configuration_token.tok'
         $item = Get-Item -LiteralPath $source -Force -ErrorAction Stop
         if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.Length -eq 0) {
             throw 'Invalid token file'

@@ -75,6 +75,31 @@ Describe 'Platform vGPU guest token' {
         Should -Invoke Restart-Service -Times 2 -Exactly
     }
 
+    It 'reads the token through the volume drive letter when there is one' {
+        $letter = [char[]](90..68) | Where-Object { -not (Get-PSDrive -Name $_ -ErrorAction SilentlyContinue) } | Select-Object -First 1
+        New-PSDrive -Name $letter -PSProvider FileSystem -Root $Media -Scope Global | Out-Null
+        try {
+            Mock Get-Volume { [pscustomobject]@{ FileSystemLabel = 'GPULICENSE'; DriveLetter = $letter; Path = '\\?\Volume{00000000-0000-0000-0000-000000000000}\' } }
+            & $Asset -TestRoot $Root
+            Get-Content -LiteralPath (Join-Path $Folder 'client_configuration_token.tok') | Should -Be 'SYNTHETIC-TOKEN-A'
+        } finally {
+            Remove-PSDrive -Name $letter -Scope Global
+        }
+    }
+
+    It 'falls back to the volume path when the volume has no drive letter' {
+        Mock Get-Volume { [pscustomobject]@{ FileSystemLabel = 'GPULICENSE'; DriveLetter = $null; Path = $Media } }
+        & $Asset -TestRoot $Root
+        Get-Content -LiteralPath (Join-Path $Folder 'client_configuration_token.tok') | Should -Be 'SYNTHETIC-TOKEN-A'
+    }
+
+    It 'fails closed when the volume has neither a drive letter nor a path' {
+        Mock Get-Volume { [pscustomobject]@{ FileSystemLabel = 'GPULICENSE'; DriveLetter = $null; Path = $null } }
+        { & $Asset -TestRoot $Root } | Should -Throw '*vGPU license media preparation failed*'
+        @(Get-ChildItem -LiteralPath $Folder).Count | Should -Be 0
+        Should -Invoke Restart-Service -Times 1 -Exactly
+    }
+
     It 'cleans stale tokens and restarts when media is absent' {
         Mock Get-Volume { @() }
         & $Asset -TestRoot $Root

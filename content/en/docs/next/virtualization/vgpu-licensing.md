@@ -8,9 +8,9 @@ This guide describes the unreleased GPU class license delivery and the reference
 
 ## Choose the licensing mode
 
-A hoster-licensed vGPU class has a `license`: the name of the hoster's source Secret and a `featureType` of `1` (default) or `4`. The GPU controller copies its token into entitled tenant namespaces. The VMI webhook attaches the class's copy as a disk labelled `GPULICENSE`. The disk contains `client_configuration_token.tok` and `gridd.conf`; it is not a boot disk.
+A hoster-licensed vGPU class has a `license`: the name of the hoster's source Secret and a `featureType` of `1` (default) or `4`. The GPU controller copies its token into entitled tenant namespaces. The VMI webhook attaches the class's copy as a CD-ROM labelled `GPULICENSE`. It contains `client_configuration_token.tok` and `gridd.conf`; it is not a boot device.
 
-A BYOL class has no `license`. Its tenant configures licensing inside the guest and still needs vGPU entitlement. **Do not install the reference unit or startup task in a BYOL image.** Without the platform disk, Linux selects an empty managed token directory and Windows clears the default token folder. These references do not support switching one image between platform licensing and BYOL.
+A BYOL class has no `license`. Its tenant configures licensing inside the guest and still needs vGPU entitlement. **Do not install the reference unit or startup task in a BYOL image.** Without the platform CD-ROM, Linux selects an empty managed token directory and Windows clears the default token folder. These references do not support switching one image between platform licensing and BYOL.
 
 Before distributing an image containing an NVIDIA driver, check the applicable distribution terms. The downloads below contain no NVIDIA driver, proprietary binary or token.
 
@@ -20,9 +20,9 @@ Before distributing an image containing an NVIDIA driver, check the applicable d
 2. Define the hoster's `GPUClass` catalog and its source license Secrets in `cozy-system`, each with the key `client_configuration_token.tok`. Use class entries in VMInstance to select a licensed offer; KubernetesNodes pools take passthrough classes only. Raw `name` entries remain the compatibility path; they do not opt into class-based licensing.
 3. Confirm that the controller created `gpuclass-<class>-license` in the entitled namespace. Inspect names, keys and conditions, not Secret payloads. The class reports `LicenseSecretMissing` if its source Secret is missing or lacks the token key.
 
-A class-based vGPU start without entitlement is refused. When a required license copy does not exist yet, the launcher waits in `ContainerCreating` with a `FailedMount` event naming the missing Secret; it does not boot without the copy. Neither a pending launcher nor the presence of the disk proves that the guest has obtained an NVIDIA license.
+A class-based vGPU start without entitlement is refused. When a required license copy does not exist yet, the launcher waits in `ContainerCreating` with a `FailedMount` event naming the missing Secret; it does not boot without the copy. Neither a pending launcher nor the presence of the CD-ROM proves that the guest has obtained an NVIDIA license.
 
-The delivery contract is [gpudevice §6](https://github.com/cozystack/community/blob/026c4190c9c1d8d0e458e2d60bb621c2b4ecd6b9/design-proposals/gpudevice/README.md#6-vgpu-entitlement-and-license-delivery), with [decision 0018](https://github.com/cozystack/community/blob/026c4190c9c1d8d0e458e2d60bb621c2b4ecd6b9/design-proposals/gpudevice/decisions/0018-a-vgpu-license-reaches-each-vm-as-a-secret-volume.md). Guest responsibilities follow the accepted [vGPU VM licensing design](https://github.com/cozystack/community/blob/024d8b9133520a17e6610271bed7ad78b0b3edfa/design-proposals/vgpu-vms/README.md).
+The delivery contract is [gpudevice §6](https://github.com/cozystack/community/blob/a3bd355ecbab5cfa1c1a5c9e6d50d6bca8124300/design-proposals/gpudevice/README.md#6-vgpu-entitlement-and-license-delivery), with [decision 0018](https://github.com/cozystack/community/blob/a3bd355ecbab5cfa1c1a5c9e6d50d6bca8124300/design-proposals/gpudevice/decisions/0018-a-vgpu-license-reaches-each-vm-as-a-secret-volume.md). Guest responsibilities follow the accepted [vGPU VM licensing design](https://github.com/cozystack/community/blob/a3bd355ecbab5cfa1c1a5c9e6d50d6bca8124300/design-proposals/vgpu-vms/README.md).
 
 ## Download one reference revision
 
@@ -77,7 +77,7 @@ systemctl daemon-reload
 systemctl enable nvidia-gridd.service
 ```
 
-The drop-in runs the oneshot before every start of the licensing client. It removes the old managed token, mounts the single `GPULICENSE` disk read-only, copies the token into the memory-backed directory with mode `0744`, and sets `FeatureType` in `gridd.conf`. Without the disk it leaves the directory empty; with malformed or ambiguous media it fails. A failed preparation blocks the licensing client, not VM boot. Validate a fresh boot of the resulting image.
+The drop-in runs the oneshot before every start of the licensing client. It removes the old managed token, mounts the single `GPULICENSE` CD-ROM read-only, copies the token into the memory-backed directory with mode `0744`, and sets `FeatureType` in `gridd.conf`. Without the CD-ROM it leaves the directory empty; with malformed or ambiguous media it fails. A failed preparation blocks the licensing client, not VM boot. Validate a fresh boot of the resulting image.
 
 The token stays off the root disk, but memory-backed storage can still reach persistent storage: [tmpfs can swap](https://docs.kernel.org/filesystems/tmpfs.html), and hibernation, core dumps and memory snapshots can capture it. The script does not disable them; set the image's swap and snapshot policy accordingly.
 
@@ -94,13 +94,13 @@ $Principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccou
 Register-ScheduledTask -TaskName 'Cozystack-vGPU-License' -Action $Action -Trigger $Trigger -Principal $Principal -Force
 ```
 
-On every start the task clears `%SystemDrive%\Program Files\NVIDIA Corporation\vGPU Licensing\ClientConfigToken`, copies the token from the disk if there is one, and restarts the licensing client service, `NVDisplay.ContainerLocalSystem` or `NvDisplayContainer`; it fails if neither exists.
+On every start the task clears `%SystemDrive%\Program Files\NVIDIA Corporation\vGPU Licensing\ClientConfigToken`, copies the token from the `GPULICENSE` CD-ROM if there is one, and restarts the licensing client service, `NVDisplay.ContainerLocalSystem` or `NvDisplayContainer`; it fails if neither exists.
 
 Two limits have no Linux equivalent. **An AtStartup task is not guaranteed to run before the licensing client service**, so the service may already have read an old token. And the token sits on the system disk, so it can end up in snapshots, clones and exports.
 
 ## Rotation and entitlement changes
 
-A new platform token reaches a guest only through a new VMI: an OS reboot inside the same VMI does not refresh its Secret disk. To rotate, generate the new token on a new allocation or license server instance, replace it in the source Secret, restart each VMI of the class, and then disable leasing on the old allocation. Clearing a tenant's entitlement refuses its next class-based vGPU starts and removes the namespace copies; running guests keep running.
+A new platform token reaches a guest only through a new VMI: an OS reboot inside the same VMI does not refresh its CD-ROM. To rotate, generate the new token on a new allocation or license server instance, replace it in the source Secret, restart each VMI of the class, and then disable leasing on the old allocation. Clearing a tenant's entitlement refuses its next class-based vGPU starts and removes the namespace copies; running guests keep running.
 
 Do not put platform tokens in images, cloud-init, chart values or diagnostic bundles. An entitled guest administrator can read the token by design.
 
