@@ -17,11 +17,14 @@ Log storages are configured through the monitoring hub parameters. Each tenant c
 |-----------|-------------|------|---------|
 | `logsStorages` | Array of log storage configurations | `[]object` | One storage named `generic` with the defaults below |
 | `logsStorages[i].name` | Name of the storage instance | `string` | `""` |
-| `logsStorages[i].retentionPeriod` | Retention period for logs. A number without a unit counts months, so the default keeps one month; give `h`, `d`, `w` or `y` for other periods (for example `"7d"`) | `string` | `"1"` |
+| `logsStorages[i].retentionPeriod` | Retention period for logs. A number without a unit counts months, so the default keeps one month; give `h`, `d`, `w` or `y` for other periods (for example `"7d"`). The minimum is one day (`"24h"` or `"1d"`): vlstorage does not start with a shorter period | `string` | `"1"` |
 | `logsStorages[i].storage` | Persistent volume size | `string` | `"10Gi"` |
 | `logsStorages[i].storageClassName` | StorageClass for data persistence | `string` | `"replicated"` |
+| `logsStorages[i].retentionDiskUsage` | Optional cap on the disk space the logs use on each vlstorage replica, a Kubernetes quantity like `storage` (for example `"8Gi"`) | `string` | Not set (no cap) |
 
 Size `storage` for the logs the tenant writes over `retentionPeriod`. A store whose volume cannot hold them fills up, turns read-only and refuses new logs, while its pods and the Monitoring release stay healthy. The `VictoriaLogsStorageReadOnly` alert (severity `critical`) fires once a storage node has been read-only for five minutes; raise `storage` or shorten `retentionPeriod` to bring the store back.
+
+To have a store drop its oldest logs before its volume fills, set `retentionDiskUsage` below `storage`. Once the stored logs exceed the cap, VictoriaLogs drops the oldest days, even inside `retentionPeriod`. It never drops the two newest daily partitions, so a store whose logs for today and yesterday alone exceed the cap stays above it and can still fill its volume. Setting the cap on a store that already holds more than the cap drops the excess oldest days as soon as vlstorage restarts. The `VictoriaLogsStorageAtDiskCap` alert (severity `warning`) fires when a storage node has held more than 90% of its cap for fifteen minutes, before anything is dropped; raise `storage` and `retentionDiskUsage`, or shorten `retentionPeriod`, to keep the history `retentionPeriod` promises.
 
 For detailed configuration options, see [Monitoring Hub Reference]({{% ref "/docs/next/operations/services/monitoring" %}}).
 
