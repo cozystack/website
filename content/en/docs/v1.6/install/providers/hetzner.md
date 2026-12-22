@@ -310,6 +310,10 @@ You also have a `kubeconfig` which you will use to access the cluster using `kub
 
 The final stage of deploying a Cozystack cluster on Hetzner is to install Cozystack on a prepared Kubernetes cluster.
 
+{{% alert color="warning" %}}
+Install v1.6.5 or later: v1.6.0 to v1.6.4 install RobotLB from `ghcr.io/intreecom/robotlb`, which can no longer be pulled. Set `--version` below to the latest v1.6 patch from the [releases page](https://github.com/cozystack/cozystack/releases), and upgrade a cluster that runs one of those patches to it.
+{{% /alert %}}
+
 ### 3.1. Start Cozystack Installer
 
 1.  Install the Cozystack operator:
@@ -430,6 +434,49 @@ Now it needs a token to create a load balancer resource in Hetzner.
         which automatically assigns public IPs to nodes' `.status.addresses` field.
 
     Upon receiving the token, RobotLB service in Cozystack will create a load balancer in Hetzner.
+
+{{% alert color="warning" %}}
+The robotlb 0.1.0 image that this release installs fails against the current Hetzner Cloud API: every reconcile ends with `` missing field `deprecated` ``, and LoadBalancer Services never get an address ([cozystack/cozystack#5644](https://github.com/cozystack/cozystack/issues/5644)). robotlb 0.1.5 works. To switch to it:
+
+1.  Label the balancers that an earlier robotlb created. Since 0.1.4 robotlb manages only balancers labelled `robotlb/service-uid`, so an unlabelled balancer that 0.1.5 does not [adopt](https://github.com/Treetscom/robotlb/blob/0.1.5/README.md#how-it-works) can leave its Service on a new balancer with a new public IP while the old one keeps being billed. Earlier robotlb named a balancer after the `robotlb/balancer` annotation of its Service or, without one, after the Service name without the namespace. Label each such balancer with the UID of its Service, and leave alone balancers of other clusters or created by hand in the same Hetzner project:
+
+    ```bash
+    hcloud load-balancer list --selector '!robotlb/service-uid'
+    kubectl get service <service> --namespace <namespace> --output jsonpath='{.metadata.uid}'
+    hcloud load-balancer add-label '<balancer>' robotlb/service-uid=<service UID>
+    ```
+
+1.  Set the 0.1.5 image tag together with the permissions of the 0.1.5 chart, which also allow publishing events. The list replaces the chart default entirely:
+
+    ```bash
+    kubectl patch packages.cozystack.io cozystack.hetzner-robotlb --type=merge --patch '
+    spec:
+      components:
+        hetzner-robotlb:
+          values:
+            robotlb:
+              image:
+                tag: "0.1.5"
+              serviceAccount:
+                permissions:
+                  - apiGroups: [""]
+                    resources: [services, services/status]
+                    verbs: [get, list, patch, update, watch]
+                  - apiGroups: [""]
+                    resources: [nodes]
+                    verbs: [get, list, watch]
+                  - apiGroups: [discovery.k8s.io]
+                    resources: [endpointslices]
+                    verbs: [get, list, watch]
+                  - apiGroups: [events.k8s.io]
+                    resources: [events]
+                    verbs: [create]
+    '
+    ```
+
+Before upgrading to a release that ships go-robotlb ([cozystack/cozystack#5773](https://github.com/cozystack/cozystack/pull/5773)), remove both overrides: the go-robotlb image, `ghcr.io/aenix-io/robotlb`, has no `0.1.5` tag.
+
+{{% /alert %}}
 
 ### 3.3 Configure Storage with LINSTOR
 
