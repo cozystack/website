@@ -44,9 +44,10 @@ Complete the following steps to prepare your servers for installing Cozystack:
 
     Connect the servers to a Hetzner Cloud network, so that the load balancers RobotLB creates can reach them over it:
 
-    1.  Create a [vSwitch](https://docs.hetzner.com/cloud/networks/connect-dedi-vswitch/).
+    1.  Create a [vSwitch](https://docs.hetzner.com/robot/dedicated-server/network/vswitch/).
     2.  Use it to assign IPs to your dedicated servers on Hetzner.
-    3.  Create a subnet to [connect your dedicated servers](https://docs.hetzner.com/cloud/networks/connect-dedi-vswitch/). 
+    3.  Create a [Hetzner Cloud network](https://docs.hetzner.com/cloud/networks/getting-started/creating-a-network/).
+    4.  Create a subnet in it to [connect your dedicated servers](https://docs.hetzner.com/cloud/networks/connect-dedi-vswitch/).
 
     Note that you don't need to deploy RobotLB manually.
     Instead, you will configure Cozystack to install it as an optional component on the step "Installing Cozystack" of this guide.
