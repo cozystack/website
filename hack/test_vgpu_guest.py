@@ -46,6 +46,9 @@ for arg in args:
         sys.exit(90)
 if os.environ.get("FAIL_COMMAND") == name:
     sys.exit(1)
+# util-linux refuses the pair.
+if name in ("lsblk", "findmnt") and "--list" in args and "--raw" in args:
+    sys.exit(1)
 mode = os.environ.get("MEDIA", "one")
 if name == "lsblk":
     if "--nodeps" in args:
@@ -131,7 +134,7 @@ elif name != "udevadm":
         self.run_script()
         commands = self.log.read_text()
         self.assertIn("udevadm settle --timeout=10", commands)
-        self.assertIn("lsblk --list --noheadings --paths --raw --output NAME,LABEL", commands)
+        self.assertIn("lsblk --noheadings --paths --raw --output NAME,LABEL", commands)
         probes = [line for line in commands.splitlines() if line.startswith("blkid ")]
         self.assertEqual(probes, [f"blkid --probe --output export --match-tag LABEL -- {self.root / 'device'}"])
 
@@ -346,10 +349,17 @@ elif name != "udevadm":
         self.run_script(ok=False, PARTIAL_COPY="yes")
         self.assert_empty()
 
-    def test_hardlinked_token_and_config_are_rejected(self):
-        os.link(self.media / TOKEN, self.root / "linked-token")
-        self.run_script(ok=False)
-        self.assert_empty()
+    def test_media_files_with_several_links_are_accepted(self):
+        # KubeVirt builds the CD-ROM from a Secret volume, so each file there has
+        # a link count of 3.
+        for directory in ("..data", "..2026_01_01_00_00_00.1"):
+            (self.media / directory).mkdir()
+            for name in (TOKEN, "gridd.conf"):
+                os.link(self.media / name, self.media / directory / name)
+        self.assertEqual((self.media / TOKEN).stat().st_nlink, 3)
+        self.run_script()
+        self.assertEqual((self.tokens / TOKEN).read_bytes(), (self.media / TOKEN).read_bytes())
+        self.assertEqual((self.tokens / TOKEN).stat().st_nlink, 1)
 
     def test_hidden_stale_files_removed_but_directories_preserved(self):
         (self.tokens / ".old").write_bytes(b"SYNTHETIC-STALE")
@@ -462,6 +472,14 @@ class LinuxProbeFormat(unittest.TestCase):
             result = subprocess.run(["blkid", "--probe", "--output", "export", "--match-tag", "LABEL", "--", str(image)],
                                     check=True, capture_output=True, text=True)
             self.assertEqual(result.stdout, f"DEVNAME={image}\nLABEL=GPULICENSE\n")
+
+    def test_util_linux_accepts_the_inventory_commands(self):
+        for command in ("findmnt --kernel --noheadings --raw --output TARGET",
+                        "lsblk --noheadings --paths --raw --output NAME,LABEL"):
+            with self.subTest(command=command):
+                self.assertIn(command, SCRIPT.read_text())
+                result = subprocess.run(command.split(), capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":
