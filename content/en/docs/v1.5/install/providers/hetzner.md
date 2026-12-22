@@ -41,7 +41,7 @@ Complete the following steps to prepare your servers for installing Cozystack:
     Complete the steps from the [Prerequisites section](https://github.com/Intreecom/robotlb/blob/master/README.md#prerequisites)
     of RobotLB's README:
 
-    1.  Create a [vSwitch](https://docs.hetzner.com/cloud/networks/connect-dedi-vswitch/).
+    1.  Create a [vSwitch](https://docs.hetzner.com/robot/dedicated-server/network/vswitch/).
     2.  Use it to assign IPs to your dedicated servers on Hetzner.
     3.  Create a subnet to [connect your dedicated servers](https://docs.hetzner.com/cloud/networks/connect-dedi-vswitch/). 
 
