@@ -122,6 +122,35 @@ A cozyplane VPC backend is recognised by the `sdn.cozystack.io/vpc` annotation t
 
 Only a backend pod says whether a VM sits in a VPC, so an attachment with a `method` that has published nothing yet waits for one, reporting `WaitingForBackend`. An attachment created before its VM starts therefore publishes nothing until the launcher pod exists, and then gets the FloatingIP or the cozy-proxy Service its pod calls for. The claim holds the address meanwhile, and anything already published stays when the VM stops.
 
+### Attaching to one address of a VM
+
+On cozyplane, `endpoint.portClaimRef` names a `PortClaim` of the application in place of `endpoint.serviceName`. A PortClaim pins one address of one network interface, so naming it says exactly which VPC address the public one goes to, where the Service path can only take the first address of the VM's primary interface.
+
+```yaml
+apiVersion: local.sdn.cozystack.io/v1alpha1
+kind: EndpointAttachment
+metadata:
+  name: box-public
+  namespace: tenant-a
+spec:
+  applicationRef:
+    kind: VMInstance
+    name: box
+  endpoint:
+    portClaimRef:
+      name: vm-instance-box    # a PortClaim in this namespace
+  loadBalancer:
+    method: WholeIP            # required with portClaimRef
+```
+
+The VM chart creates the claim of a VM's interface under the name `vm-instance-<name>`; `kubectl get portclaims --namespace <tenant>` lists a namespace's claims with their addresses. The controller binds a FloatingIP to the claim's address and reports it as in the cozyplane case above. A claim keeps its address whether or not a pod holds it, so the binding does not wait for a launcher pod and stays in place while the VM is stopped. Exactly one of `serviceName` and `portClaimRef` is set, and an attachment can be switched between them, or to another claim, without releasing its public address.
+
+- The claim must carry the lineage labels of the `applicationRef` (`apps.cozystack.io/application.group`, `.kind` and `.name`), which the VM chart sets. Any other claim reports `Resolved=False` with `EndpointLineageMismatch`, and a missing one `EndpointNotFound`.
+- On a cluster that does not serve `sdn.cozystack.io` PortClaim, which is every networking variant but cozyplane, the attachment reports `EndpointNotFound` and nothing is rendered; use `serviceName` there.
+- A claim on the default network reports `PortClaimNotInVPC`: a FloatingIP binds an address inside a VPC. Attach such a VM through `serviceName`.
+- A claim in another namespace's VPC reports `VPCNotInNamespace`, and a `Dual` address claim `DualStackUnsupportedInVPC`, as above.
+- A claim that has no address yet, or none of the public address's family, reports `WaitingForVPCAddress`. cozyplane pins a claim's address when a pod first binds it.
+
 ## Engines with in-protocol discovery
 
 Kafka, MongoDB replica sets and NATS hand clients other addresses in-protocol. Attaching an address to their Services does not give a working external endpoint, because the engine keeps advertising its internal addresses and an attachment does not rewrite engine configuration.
