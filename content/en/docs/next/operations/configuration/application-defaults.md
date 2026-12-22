@@ -5,7 +5,7 @@ description: "Choose the values every new application of a kind starts from, and
 weight: 33
 ---
 
-Application defaults let an administrator choose values that every new application of a kind starts from, without changing its chart: a storage class and disk size for databases, an image factory and registry mirrors for Kubernetes worker pools. They are set once in the platform Package under `applicationDefaults`, and the Cozystack API merges them into an application's spec when the application is created. Applications that already exist are never changed by them.
+Application defaults let an administrator choose values that every new application of a kind starts from, without changing its chart: a storage class and disk size for databases, a worker class for Kubernetes worker pools. They are set once in the platform Package under `applicationDefaults`, and the Cozystack API merges them into an application's spec when the application is created. Applications that already exist are never changed by them.
 
 ## Configure
 
@@ -17,13 +17,10 @@ applicationDefaults:
     storageClass: replicated
     size: 20Gi
   kubernetesnodeses:
-    talos:
-      imageFactoryURL: https://factory.example.org
-      registryMirrors:
-        ghcr.io:
-          endpoints:
-            - https://registry.example.org
+    workerClassName: talos
 ```
+
+A `kubernetesnodeses` entry cannot carry operating system settings: one that sets `talos`, `kernelModules`, `osImage` or `proxmox.templateTags` is skipped as a whole. Those settings belong in a [WorkerClass]({{% ref "/docs/next/kubernetes/worker-classes" %}}).
 
 The keys are the `plural` of each ApplicationDefinition, which is not always a regular English plural (`postgreses`, `kubernetesnodeses`). A key that matches no application does nothing and gives no message, so check the spelling against the plurals the cluster serves:
 
@@ -54,8 +51,8 @@ The API fills in what the user left out and keeps everything the user wrote:
 - A field the request leaves out is taken from the entry.
 - A field the request sets is kept, whatever its value. `{}`, `[]`, `""`, `0`, `false` and `null` all count as set and win over the entry. An empty object `{}` therefore turns off defaults for everything inside it.
 - An object whose schema declares its properties is merged field by field: the user's fields stay, and the missing ones come from the entry.
-- Arrays, dictionaries (`additionalProperties`), free-form objects and objects marked `x-kubernetes-map-type: atomic` are taken whole. When the user sets one, the entry adds nothing to it. A worker pool that lists its own `registryMirrors` gets none of the mirrors from the entry.
-- An object is marked atomic when its children are alternatives the chart accepts one at a time. In the built-in applications those are `osImage` of KubernetesNodes, `source` of VMDisk, and `oidc.customConfig` of Kubernetes and of Monitoring. A user who picks one alternative writes it in full: a default for a field inside the same alternative is not filled in. A default for `osImage.factory.imageFactoryURL`, for example, does not reach a pool that sets `osImage.factory.version`. Such a pool takes its factory from `talos.imageFactoryURL`, which is not atomic and is filled from the entry.
+- Arrays, dictionaries (`additionalProperties`), free-form objects and objects marked `x-kubernetes-map-type: atomic` are taken whole. When the user sets one, the entry adds nothing to it. A PostgreSQL that sets its own `postgresql.parameters` gets none of the parameters from the entry.
+- An object is marked atomic when its children are alternatives the chart accepts one at a time. In the built-in applications those are `source` of VMDisk and `oidc.customConfig` of Kubernetes and of Monitoring. A user who picks one alternative writes it in full: a default for a field inside the same alternative is not filled in.
 
 The API tells a field the user left out from one the user set by whether its key is in the request. A client that sends every field, with a zero value for the ones nobody chose, sets them all, and its application gets no defaults for those fields. Clients built on the generated Go types in the Cozystack repository do that for fields such as `storageClass`, `size` and `replicas`, and the Terraform provider sends every attribute it models, with its own default when the configuration sets none, so installation defaults do not reach those fields of resources made by Terraform yet ([cozystack/terraform-provider-cozystack#93](https://github.com/cozystack/terraform-provider-cozystack/issues/93)). Values that a client sends always win over the entry.
 

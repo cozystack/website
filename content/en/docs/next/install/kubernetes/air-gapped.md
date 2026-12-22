@@ -214,63 +214,73 @@ The control plane components run as pods on the management cluster nodes,
 so they already use the registry mirrors configured in [step 2](#2-configure-container-registry-mirrors).
 
 Tenant **worker nodes** run as separate virtual machines with their own Talos instance.
-They are configured per worker pool, on the `KubernetesNodes` resource.
-Nothing is inherited from the parent `Kubernetes` resource or from the management nodes, so set the fields below on every pool.
+They take these settings from the [WorkerClass]({{% ref "/docs/next/kubernetes/worker-classes" %}}) their pool names, so set the fields below on each class the pools use.
+Nothing is inherited from the parent `Kubernetes` resource or from the management nodes.
+A Kairos class has no mirror settings, so use Talos classes here.
 Of the `talos.*` fields on the `Kubernetes` resource, only `talos.version` is used, so mirror settings placed there have no effect.
 
 A worker needs three things reachable without public egress: its **OS disk image**, the **Talos installer**, and the **container images** it pulls.
 
+For the built-in class `talos` set them in the `cozystack.kubernetes-worker-classes` Package:
+
 ```yaml
-apiVersion: apps.cozystack.io/v1alpha1
-kind: KubernetesNodes
+apiVersion: cozystack.io/v1alpha1
+kind: Package
 metadata:
-  name: my-cluster-md0
+  name: cozystack.kubernetes-worker-classes
 spec:
-  cluster: my-cluster
-  talos:
-    # OS disk image, imported by CDI over HTTP
-    imageFactoryURL: https://factory.example.com
-    # only needed when the factory uses a certificate from an internal CA
-    imageFactoryCA: |
-      -----BEGIN CERTIFICATE-----
-      ...
-      -----END CERTIFICATE-----
-    # installer image, resolved as <installerRepository>/<schematicID>:<version>
-    installerRepository: registry.example.com/installer
-    # rendered into the worker's machine.registries.mirrors
-    registryMirrors:
-      docker.io:
-        endpoints:
-          - http://10.0.0.1:8082
-        skipFallback: true
-      ghcr.io:
-        endpoints:
-          - http://10.0.0.1:8083
-        skipFallback: true
-      registry.k8s.io:
-        endpoints:
-          - http://10.0.0.1:8085
-        skipFallback: true
+  variant: default
+  components:
+    kubernetes-worker-classes:
+      values:
+        platform:
+          talos:
+            # OS disk image, imported by CDI over HTTP
+            imageFactoryURL: https://factory.example.com
+            # only needed when the factory uses a certificate from an internal CA
+            imageFactoryCA: |
+              -----BEGIN CERTIFICATE-----
+              ...
+              -----END CERTIFICATE-----
+            # installer image, resolved as <installerRepository>/<schematicID>:<version>
+            installerRepository: registry.example.com/installer
+            # rendered into the worker's machine.registries.mirrors
+            registryMirrors:
+              docker.io:
+                endpoints:
+                  - http://10.0.0.1:8082
+                skipFallback: true
+              ghcr.io:
+                endpoints:
+                  - http://10.0.0.1:8083
+                skipFallback: true
+              registry.k8s.io:
+                endpoints:
+                  - http://10.0.0.1:8085
+                skipFallback: true
 ```
 
-- `talos.imageFactoryURL` (default `https://factory.talos.dev`) points at a self-hosted Image Factory, a caching mirror, or an internal HTTP file server.
-  Set `talos.imageFactoryCA` to the PEM certificate of your internal CA if the factory is served over HTTPS with such a certificate, otherwise the import fails with `x509: certificate signed by unknown authority`.
-- `talos.installerRepository` (default `factory.talos.dev/installer`) must point at a registry that mirrors the Talos installer images.
-- `talos.registryMirrors` takes the same `mirrors` map as [step 2](#2-configure-container-registry-mirrors).
+A class of your own takes the same fields in `spec.bootstrapConfig`, but has no defaults for them. See [Create a class]({{% ref "/docs/next/kubernetes/worker-classes#create-a-class" %}}). The pools of a ComputePlane have no class, so none of these settings reach them: their workers use the public factory and registries.
+
+- `imageFactoryURL` (default `https://factory.talos.dev`) points at a self-hosted Image Factory, a caching mirror, or an internal HTTP file server.
+  Set `imageFactoryCA` to the PEM certificate of your internal CA if the factory is served over HTTPS with such a certificate, otherwise the import fails with `x509: certificate signed by unknown authority`.
+- `installerRepository` (default `factory.talos.dev/installer`) must point at a registry that mirrors the Talos installer images.
+- `registryMirrors` takes the same `mirrors` map as [step 2](#2-configure-container-registry-mirrors).
   Use bare hosts as endpoints, as in step 2: Talos appends `/v2` to the endpoint path, so an endpoint like `https://registry.example.com/v2/docker.io` only works with `overridePath: true` added to that host.
   By default Talos falls back to the upstream registry when the mirror fails, so set `skipFallback: true` on every host to keep the workers off the public registries.
   There is no field for `machine.registries.config`, so a mirror on this list cannot require credentials or a custom TLS configuration.
 
 `machine.registries.mirrors` is the containerd configuration of the whole worker node.
 It covers the images Talos itself pulls, such as `kubelet`, and the images of pods running in the tenant cluster alike.
-Changing `talos.registryMirrors` on an existing pool rolls all of its workers.
+An existing pool takes a change of its class the next time it gets new machine templates, which replaces its workers. To apply the change without waiting, set the pool's `templateRevision` to a new value.
+A pool that had mirrors of its own before the upgrade to WorkerClass normally gets a class whose name starts with `legacy-`, and changes of the class `talos` do not reach it. That class holds all the OS settings the pool had, such as its schematic and kernel modules. To change the mirrors, set the pool's `workerClassName` to a class that has everything it needs, `talos` or one of your own. This replaces its workers. See [Pools created before WorkerClass]({{% ref "/docs/next/kubernetes/worker-classes#pools-created-before-workerclass" %}}).
 
-A pool that sets `osImage.builtin` clones its OS disk from the worker image catalog and ignores `talos.imageFactoryURL` and `talos.imageFactoryCA`.
+A class that sets `osImage.builtin` clones the OS disk from the worker image catalog and ignores `imageFactoryURL` and `imageFactoryCA`.
 The catalog imports its images on its own, from `kubernetesWorkerImage.imageFactoryURL` in the
 [platform package]({{% ref "/docs/next/operations/configuration/platform-package" %}}), so point that value at your factory as well.
 
 {{% alert color="warning" %}}
 Earlier releases configured tenant worker mirrors with the platform-wide `registries` value, which rendered the `cozy-system/patch-containerd` Secret.
 Talos-based workers never read that Secret, so it has had no effect since v1.6, and both were removed in v1.7.1.
-If you are upgrading from v1.5 and relied on `patch-containerd`, your tenant workers no longer use those mirrors: set `talos.registryMirrors` on each `KubernetesNodes` pool instead.
+If you are upgrading from v1.5 and relied on `patch-containerd`, your tenant workers no longer use those mirrors: set `registryMirrors` on the class of each pool instead.
 {{% /alert %}}
