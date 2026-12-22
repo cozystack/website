@@ -204,7 +204,7 @@ but has instructions and examples specific to Hetzner.
     If you have more and want to separate control plane and worker nodes, use `templates/worker.yaml` to produce worker configs:
 
     ```bash
-    taml template -e 12.34.56.104 -n 12.34.56.104 -t templates/worker.yaml -i > nodes/worker1.yaml
+    talm template -e 12.34.56.104 -n 12.34.56.104 -t templates/worker.yaml -i > nodes/worker1.yaml
     ```
 
 1.  Edit each node's configuration file, adding the VLAN configuration.
@@ -394,7 +394,7 @@ The final stage of deploying a Cozystack cluster on Hetzner is to install Cozyst
 
 ### 3.2 Create a Load Balancer with RobotLB
 
-Hetzner requires using its own RobotLB instead of Cozysatck's default MetalLB.
+Hetzner requires using its own RobotLB instead of Cozystack's default MetalLB.
 RobotLB is already installed as a component of Cozystack and running as a service in it.
 Now it needs a token to create a load balancer resource in Hetzner.
 
