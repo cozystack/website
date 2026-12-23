@@ -244,18 +244,18 @@ kubevirt:
 
 | Value | Default | Description |
 | --- | --- | --- |
-| `kubernetesWorkerImage` | `{}` | Values for the optional `cozystack.kubernetes-worker-image` package, forwarded as is into that component. The package keeps a catalog of golden Talos worker OS images as DataVolumes in the `cozy-public` namespace, and a `KubernetesNodes` pool that sets `osImage.builtin` boots its workers from a storage-level clone of one instead of each worker importing the image from the Talos Image Factory. The package is opt-in: add `cozystack.kubernetes-worker-image` to `bundles.enabledPackages`, since this key alone does not enable it. Empty forwards nothing and keeps the chart defaults. |
+| `kubernetesWorkerImage` | `{}` | Values for the optional `cozystack.kubernetes-worker-image` package, forwarded as is into that component. The package keeps a catalog of golden Talos worker OS images as DataVolumes in the `cozy-public` namespace, and a [WorkerClass]({{% ref "/docs/next/kubernetes/worker-classes" %}}) that sets `osImage.builtin` boots the workers of its pools from a storage-level clone of one instead of each worker importing the image from the Talos Image Factory. The package is opt-in: add `cozystack.kubernetes-worker-image` to `bundles.enabledPackages`, since this key alone does not enable it. Empty forwards nothing and keeps the chart defaults. |
 
 The keys the package accepts:
 
 | Key | Default | Description |
 | --- | --- | --- |
 | `imageFactoryURL` | `"https://factory.talos.dev"` | Base URL of the Talos Image Factory the golden images are imported from, without a trailing slash. Repoint it on an air-gapped or rate-limited cluster. |
-| `storageClass` | `"replicated"` | StorageClass of the golden images. It must match the StorageClass of the worker disks that clone them, because CDI cannot clone across StorageClasses; a pool whose class differs fails its render. Use a class whose volumes are reachable from any node, in practice a replicated DRBD class: cloning on a node-pinned class is unsupported. |
+| `storageClass` | `"replicated"` | StorageClass of the golden images. It must match the StorageClass of the worker disks that clone them, because CDI cannot clone across StorageClasses; a pool whose StorageClass differs fails its render when it gets new machine templates. Use a class whose volumes are reachable from any node, in practice a replicated DRBD class: cloning on a node-pinned class is unsupported. |
 | `storage` | `"6Gi"` | Size of each golden image. It must be at least the imported image size and at most the smallest worker disk that clones it. |
 | `images` | one entry | The catalog, a list of entries with `schematicID` and `version` and optionally their own `imageFactoryURL`, `storage` and `storageClass`. Each entry becomes a golden named `talos-worker-<schematicID>-<version>`. |
 
-A list set here replaces the shipped `images` list rather than extending it. A pool that names a `(schematicID, version)` pair missing from `images`, or one whose golden failed to import, fails its render rather than falling back to the HTTP import, so add an entry before any pool points at it. An entry is effectively immutable once its golden exists: its size, class and source URL cannot be patched in place, so treat a change to any of them as a new entry and move the pools onto it. Removing an entry stops managing its golden but does not delete it.
+A list set here replaces the shipped `images` list rather than extending it. A pool whose class names a `(schematicID, version)` pair missing from `images`, or one whose golden failed to import, fails its render when it gets new machine templates, rather than falling back to the HTTP import, so add an entry before any class points at it. An entry is effectively immutable once its golden exists: its size, StorageClass and source URL cannot be patched in place, so treat a change to any of them as a new entry and point the WorkerClass at it. Removing an entry stops managing its golden but does not delete it.
 
 Example under `spec.components.platform.values`:
 
