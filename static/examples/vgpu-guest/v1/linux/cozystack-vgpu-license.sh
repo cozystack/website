@@ -64,6 +64,12 @@ regular() {
     [ "$found" = "$1" ]
 }
 
+# KubeVirt builds the CD-ROM from a Secret volume, so each file there has a link count of 3.
+media_file() {
+    found=$(find "$1" -prune -type f -print 2>/dev/null) || return 1
+    [ "$found" = "$1" ]
+}
+
 trusted_file() {
     regular "$1" || return 1
     found=$(find "$1" -prune -user "$uid" ! -perm -0020 ! -perm -0002 -print 2>/dev/null) || return 1
@@ -190,7 +196,7 @@ for path in "$runtime" "$tokens" "$media"; do
     directory "$path" 0755 || fail 'Unsafe vGPU runtime directory'
 done
 cleanup_ready=true
-mounts=$(findmnt --kernel --list --noheadings --raw --output TARGET 2>/dev/null) || fail 'vGPU mount inventory failed'
+mounts=$(findmnt --kernel --noheadings --raw --output TARGET 2>/dev/null) || fail 'vGPU mount inventory failed'
 newline='
 '
 for path in "$media" "$stage" "$config_stage"; do
@@ -216,7 +222,7 @@ clear_stage "$config_stage" || fail 'Unsafe vGPU configuration staging contents'
 merge_config '' || fail 'vGPU license configuration preparation failed'
 
 udevadm settle --timeout=10 >/dev/null 2>&1 || fail 'vGPU device discovery did not settle'
-lsblk --list --noheadings --paths --raw --output NAME,LABEL > "$stage/inventory" 2>/dev/null || fail 'vGPU block inventory failed'
+lsblk --noheadings --paths --raw --output NAME,LABEL > "$stage/inventory" 2>/dev/null || fail 'vGPU block inventory failed'
 device=$(awk '
     NF > 2 || $1 !~ /^\// { bad = 1 }
     $2 == "GPULICENSE" { count++; device = $1 }
@@ -245,9 +251,9 @@ options=$(findmnt --noheadings --raw --output OPTIONS --mountpoint "$media" 2>/d
 for option in ro nodev nosuid noexec; do
     case ",$options," in *",$option,"*) ;; *) fail 'Unsafe vGPU license mount options' ;; esac
 done
-regular "$media/client_configuration_token.tok" || fail 'Invalid vGPU license token file'
+media_file "$media/client_configuration_token.tok" || fail 'Invalid vGPU license token file'
 [ -s "$media/client_configuration_token.tok" ] || fail 'Invalid vGPU license token file'
-regular "$media/gridd.conf" || fail 'Invalid vGPU license media configuration'
+media_file "$media/gridd.conf" || fail 'Invalid vGPU license media configuration'
 text_file "$media/gridd.conf" 1 || fail 'Invalid vGPU license media configuration'
 feature=$(awk '
     { sub(/\r$/, ""); if ($0 ~ /\r/) bad = 1 }
