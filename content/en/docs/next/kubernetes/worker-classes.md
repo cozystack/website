@@ -175,6 +175,13 @@ Do not delete a class that pools still use. Such a pool keeps its workers, but i
 
 An upgrade moves each older pool to a class without replacing its workers. The pool gets the class `talos` when its settings match that class. Otherwise it gets a class of its settings, named `legacy-` and a hash. New pools cannot use a `legacy-` class.
 
+Two things do replace the workers of an older pool in the same upgrade:
+
+- The CPU, memory, instance type or GPUs of the pool changed together with the upgrade.
+- The pool has `taints`, or `labels` other than `node-restriction.kubernetes.io` and `node.cluster.x-k8s.io` ones. The older release ignored these fields, so they can be in a pool without any effect until the upgrade. If the new release refuses one of the keys, such as a `node-role.kubernetes.io` label, the release of the pool fails instead, and the pool keeps its workers.
+
+Any other change that needs new templates, such as another `version` or `diskSize`, waits if it comes together with the upgrade, unless one of the two things above replaces the workers anyway. To apply it without waiting, set `templateRevision` to a new value after the upgrade.
+
 A job in the namespace of the pool does the move after the upgrade. Its log says which class the pool got, or why it stayed without one. The name of the job is the name of the pool's release and `-workerclass-migration`, cut to 63 characters:
 
 ```bash
@@ -203,13 +210,13 @@ The older release reads the OS settings from the pool, so they have to be writte
      --all
    ```
 
-   The check also fails for a Talos pool that got new templates the older chart cannot reproduce. Remove such a pool, and create it again after the rollback. Do not go on while the tool reports a pool as `failed`.
+   The check also fails for a Talos pool that got new templates the older chart cannot reproduce, and for one with a change that still waits for new templates, because the older chart applies it at once. Remove such a pool, and create it again after the rollback. Do not go on while the tool reports a pool as `failed`.
 
-   The tool does not check the pools it reports as `skipped`: those without a class and those of a ComputePlane. The rollback can replace the workers of such a pool if it got new templates after the upgrade. Data on the disks of these workers is lost with them. After `--apply` it also skips the pools it has already restored.
+   The tool does not check the pools it reports as `skipped`: those without a class and those of a ComputePlane. The rollback can replace the workers of such a pool if it got new templates after the upgrade, or if a change still waits for them. Data on the disks of these workers is lost with them. After `--apply` it also skips the pools it has already restored.
 
 4. Run the same command with `--apply`, then roll back.
 
-5. Remove `templateRevision` from every ComputePlane and its node groups that set it. The older release ignores the field, but on the next upgrade a value left there can replace workers.
+5. Remove `templateRevision` from every ComputePlane and its node groups that set it. The older release ignores the field, but on the next upgrade a value left there can replace workers. Remove `taints` from the pools too, and `labels` other than the `node-restriction.kubernetes.io` and `node.cluster.x-k8s.io` ones, for the same reason.
 
 6. Delete the HelmReleases `kubernetes-worker-classes` and `kubernetes-worker-classes-crds` in the namespace `cozy-system`. Their policies would go on refusing the pools the older release writes. Keep the Package `cozystack.kubernetes-worker-classes`, because it holds your settings for the next upgrade.
 
