@@ -5,7 +5,7 @@ date: 2026-12-23
 author: "Timur Tukaev"
 description: "The Cozystack upgrade mechanism, from the installer to Flux and numbered migrations, walked through on a live upgrade of a production cluster from 1.7.1 to 1.8.0."
 images:
-  - "hr-convergence-en.png"
+  - "social-card.png"
 ---
 
 We maintain Cozystack, and we upgraded our own production cluster from 1.7.1 to 1.8.0 while recording the whole process: every command and its output, terminal recordings, and the state of the platform every 16 seconds. Three commands started the upgrade. In 34 minutes, without the administrator, the platform ran four data migrations and brought all of its HelmReleases to the Ready status, respecting the 705 dependencies between them, and none of the standalone virtual machines in the tenants rebooted. This post explains how the upgrade mechanism works, what an administrator does before and after the upgrade, and where we had to step in, and it ends with a checklist and a cluster health check script you can run yourself.
