@@ -6,10 +6,10 @@ weight: 46
 ---
 
 {{% warning %}}
-This page describes unreleased `next` documentation. What it says about pools is read from the pool chart and its tests. The case of a missing disk has not been run on a cluster.
+This page describes unreleased `next` documentation. What it says about pools is read from the pool chart and its tests, except where it says that a step was run on a cluster. The case of a missing disk has not been run on a cluster.
 {{% /warning %}}
 
-A Kubernetes worker pool on Kairos takes GPUs only when its disk carries the NVIDIA driver. Cozystack does not ship that disk, because NVIDIA's binaries may not go to a public registry. The hoster builds it with a recipe from the Cozystack repository, keeps it in a private registry and names that registry in a [`WorkerClass`]({{% ref "/docs/next/kubernetes/worker-classes" %}}). The recipe covers whole GPUs with NVIDIA's data-center driver. It refuses the vGPU guest driver.
+A Kubernetes worker pool on Kairos takes GPUs only when its disk carries the NVIDIA driver. Cozystack does not ship that disk, because NVIDIA's binaries may not go to a public registry. The hoster builds it with a recipe from the Cozystack repository, keeps it in a private registry and names that registry in a [`WorkerClass`]({{% ref "/docs/next/kubernetes/worker-classes" %}}). The recipe takes NVIDIA's data-center driver for whole GPUs or the vGPU guest driver for [vGPU](#vgpu), one driver per disk.
 
 Two things are yours to keep in order:
 
@@ -32,7 +32,7 @@ Each Cozystack release carries one disk tag per Kubernetes minor, and the tag ch
 
    The tag is the part after the last `:`, without the `@sha256:` digest that may follow it, for example `v1.35.6-039bc844ece0`. If it is the same in both releases, there is nothing to build.
 
-   A 404 for the installed release means that it ships no Kairos disk yet, so the new disk has to be built. A 404 for the new release means that its name is wrong, or that it has no Kairos disk for this minor.
+   Write a release with its `v`, for example `v1.8.1`. If the name is right, a 404 means that the release has no Kairos disk for this minor. For the installed release that is no problem, the new disk just has to be built.
 
 2. [Build the disk](#build-the-disk) from the new release and push it to every repository that a `WorkerClass` for GPU pools names. Each driver has its own repository.
 
@@ -44,7 +44,7 @@ Each Cozystack release carries one disk tag per Kubernetes minor, and the tag ch
 
 ### If the disk is missing
 
-A pool asks for the disk of the installed release when it gets new machine templates. That happens when the pool is created, when its `version`, its class, its `templateRevision` or another setting of its workers changes, and when an upgrade adds or removes a pool setting, or changes the default of one the pool leaves unset.
+A pool asks for the disk of the installed release when it gets new machine templates. That happens when the pool is created, when it moves to another class, when its `version`, its `templateRevision` or another setting of its workers changes, and when an upgrade adds or removes a pool setting, or changes the default of one the pool leaves unset.
 
 If the registry does not have that tag, the new workers cannot start. A new pool stays without workers. An existing GPU pool loses one: its `maxUnavailable` is 1 unless you set it, since the replacement may need the GPU the old worker holds, so the old worker is removed without waiting for it. **A pool with a single GPU worker is then left with none.** The other workers of a larger pool keep running on their old disk.
 
@@ -52,7 +52,7 @@ To recover, push the disk under the missing tag. The import is retried, and the 
 
 ## Build the disk
 
-You need an amd64 machine with Docker and its buildx plugin, `git` and `make`, and NVIDIA's data-center driver as a `.run` file. The driver has to support the kernel of the worker disk. 595.91.07 builds on its Linux 7.3. The build needs internet access, and it runs a privileged container that uses the Docker socket, so it needs a Docker daemon that runs as root. The recipe uses NVIDIA's open kernel modules, which need a GPU of the Turing generation or later.
+You need an amd64 machine with Docker and its buildx plugin, `git` and `make`, and NVIDIA's driver as a `.run` file. The example below uses the data-center driver, and [vGPU](#vgpu) says what differs for the guest driver. The driver has to support the kernel of the worker disk. 595.91.07 builds on its Linux 7.3. The build needs internet access, and it runs a privileged container that uses the Docker socket, so it needs a Docker daemon that runs as root. The recipe uses NVIDIA's open kernel modules, which need a GPU of the Turing generation or later, and for vGPU one of the Ada Lovelace generation or later.
 
 `NEW_RELEASE` is the release you are about to install, and `NEW_TAG` is its disk tag, read as in step 1 above. For the first GPU pool on a platform you already run, use the installed release and its tag instead.
 
@@ -81,7 +81,7 @@ Never push another disk under a tag you have already used. To change the driver 
 
 ## Let the nodes pull it
 
-The nodes of the management cluster pull the disk with their own container runtime. Give every node that can run the import the credentials of your registry in the configuration of its container runtime. On Talos that is an `auth` entry under `machine.registries.config`, as in the [air-gapped installation]({{% ref "/docs/next/install/kubernetes/air-gapped" %}}), with the host of your registry as the key, here `registry.example.org`. A running Talos node uses new credentials only after a reboot, so reboot such nodes one at a time. A pool and its tenant get no Secret with them.
+The nodes of the management cluster pull the disk with their own container runtime. Any node where the import can run needs access, normally every node of the management cluster. Give these nodes the credentials of your registry in the configuration of their container runtime. On Talos that is an `auth` entry under `machine.registries.config`, as in the [air-gapped installation]({{% ref "/docs/next/install/kubernetes/air-gapped" %}}), with the host of your registry as the key, here `registry.example.org`. If the registry has its own port, the key includes it. A running Talos node uses new credentials only after a reboot, so reboot such nodes one at a time. A pool and its tenant get no Secret with them.
 
 ## Offer the disk
 
@@ -131,6 +131,55 @@ Changing `diskSize` on an existing pool replaces its workers, and the new ones a
 The driver alone does not let pods request a GPU. For that the tenant cluster needs its GPU addon, `addons.gpuOperator.enabled: true` in its `Kubernetes` resource, which is off by default.
 
 A Kairos pool takes GPUs through `className` only, and Kairos workers start at Kubernetes v1.35.
+
+## vGPU
+
+A vGPU worker needs a disk of its own, with NVIDIA's vGPU guest driver. The build, the tags and the registry rules are the same, and these points differ:
+
+- **GPU.** The cards need to be of the Ada Lovelace generation or later. NVIDIA [does not support](https://docs.nvidia.com/vgpu/latest/grid-vgpu-user-guide/installing-grid-vgpu-display-drivers.html) its open kernel modules for vGPU on older ones, and the recipe builds no others.
+- **Driver.** Pass the Linux guest driver, the `.run` file with `grid` in its name. It has to be compatible with the vGPU manager on your GPU hosts, and with the kernel of the worker disk.
+- **Repository and class.** Use a separate repository, for example `DISK_REPO=registry.example.org/kairos-worker-nvidia-vgpu`, and a separate `WorkerClass` with that repository in `imageRepository` and `vgpu` in `gpu.modes`. Name this repository in every command on this page that names the disk: the push, the check that nobody can pull it without credentials, and the check before an upgrade. A pool can use that class only in a tenant [entitled to vGPU]({{% ref "/docs/next/virtualization/vgpu-licensing#platform-preparation" %}}), also when the pool has no GPUs.
+- **GPU class.** The pool's `className` names a [vGPU class]({{% ref "/docs/next/operations/configuration/gpu-classes#platform-licensed-vgpu" %}}). Set `diskSize: 40Gi` here too, for the [same reason](#offer-the-disk).
+
+### License
+
+The license comes from the `license` of the `GPUClass`. The platform attaches the token to each worker as a CD-ROM, and the disk reads it before NVIDIA's license client starts. Never put a token on the disk. The build fails if it finds a `.tok` file in the image.
+
+A class without a `license` attaches no CD-ROM. The worker still joins, but its vGPU stays unlicensed. BYOL is not supported on this disk, because it clears the token directory at every start of the license client.
+
+A new token reaches a worker only with a new VMI, not with a reboot of its system. The token is not part of the pool's machine templates, so a new `templateRevision` does not bring it to the workers. In a [token rotation]({{% ref "/docs/next/virtualization/vgpu-licensing#rotation-and-entitlement-changes" %}}), [replace the workers](#replace-the-workers) of each pool that uses the class before you disable leasing on the old allocation.
+
+### Replace the workers
+
+Delete the pool's Machines in the management cluster one at a time. The pool then creates a new worker for each. **Data on the old worker's disk is lost**, local volumes included, so move it off first. The deletion drains the worker, and a PodDisruptionBudget in the tenant cluster can hold it up.
+
+List the Machines first, where the Kubernetes resource is named `example` and the pool `example-gpu`:
+
+```bash
+kubectl --context YOUR_CONTEXT --namespace tenant-example get machines.cluster.x-k8s.io \
+  --selector cluster.x-k8s.io/deployment-name=kubernetes-example-gpu
+kubectl --context YOUR_CONTEXT --namespace tenant-example delete machines.cluster.x-k8s.io MACHINE_NAME
+```
+
+The new worker boots the disk that the pool's templates name now, so the registry still has to have that disk. The old worker is gone before the new one is ready, so a pool with one GPU worker has none in the meantime. After each deletion, the last one included, wait until the new worker is ready and [has its license](#check-the-license). For a pool without an SSH key, look for the worker's lease on the license server instead.
+
+This was run on a cluster for a class that got its license after the worker had started. The host then had free GPUs. With none free, the new worker has to wait for the GPU of the old one, and that case was not run. A change from one token to another was not run either. In a rotation, check on the license server that the first new worker holds its lease on the new allocation before you replace the others.
+
+### Check the license
+
+The journal with the reason for a failure is on the worker, so the pool needs [an SSH key]({{% ref "/docs/next/kubernetes/worker-classes#ssh-access" %}}). Set it when you create the pool, because adding it later replaces the workers. On the worker:
+
+```bash
+nvidia-smi --query | grep "License Status"
+sudo journalctl --boot --unit nvidia-driver.service --unit cozystack-vgpu-license.service --unit nvidia-gridd.service
+```
+
+`Licensed` can take a moment after boot. If it does not appear, the journal has the reason:
+
+- `nvidia-driver.service` failed: the driver did not load or did not find the GPU, so the license client did not start. The driver's own messages are in the kernel log, `sudo journalctl --boot --dmesg | grep NVRM`. Check that the driver fits the vGPU manager on the host and the GPU.
+- `no GPULICENSE CD-ROM with a license token on this worker`: the `GPUClass` has no `license`, or the worker started before it had one. Set the license, then [replace the workers](#replace-the-workers).
+- `cozystack-vgpu-license.service` failed: the disk could not read the CD-ROM, and the license client did not start. Start it again with `sudo systemctl restart nvidia-gridd.service`, which reads the CD-ROM once more. If it fails again, fix what the journal names and [replace the worker](#replace-the-workers). The worker stays in the cluster meanwhile.
+- The token was read, but there is no license: check that the worker [reaches the license server]({{% ref "/docs/next/virtualization/vgpu-licensing#license-server-connectivity" %}}).
 
 ## Before you delete an old disk
 

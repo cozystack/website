@@ -85,7 +85,7 @@ spec:
       resourceName: example.com/example-vgpu
 ```
 
-The licensed and BYOL classes above share one `resourceName`. They describe the same cards but have separate class budgets, and both count against the tenant's total GPU budget. A hoster who does not want separate budgets on the same cards publishes one class per resource name. A BYOL guest image must not run the reference boot unit or script from the guest licensing contract.
+The licensed and BYOL classes above share one `resourceName`. They describe the same cards but have separate class budgets, and both count against the tenant's total GPU budget. A hoster who does not want separate budgets on the same cards publishes one class per resource name. A BYOL guest image must not run the reference boot unit or script from the guest licensing contract. The [Kairos worker disk]({{% ref "/docs/next/operations/configuration/kairos-gpu-worker-disk#license" %}}) runs that script, so BYOL does not work on a pool with it.
 
 ### Optional settings and changes
 
@@ -126,7 +126,7 @@ gpus:
     count: 1
 ```
 
-The count is **per worker**, not for the whole pool. Each worker needs its requested GPUs on one host. A pool on Talos workers takes passthrough classes only. A pool on a Kairos [WorkerClass]({{% ref "/docs/next/kubernetes/worker-classes" %}}) takes the GPU modes that class lists in `gpu.modes`, and needs a [worker disk with the NVIDIA driver]({{% ref "/docs/next/operations/configuration/kairos-gpu-worker-disk" %}}). On Talos workers the chart loads the NVIDIA kernel modules for any pool with a class entry, unless the pool's `WorkerClass` sets `kernelModules`, which replaces that choice. The modules still have to be in the workers' image, which must include the NVIDIA system extensions. The tenant cluster's GPU addon remains separate configuration.
+The count is **per worker**, not for the whole pool. Each worker needs its requested GPUs on one host. A pool on Talos workers takes passthrough classes only. A pool on a Kairos [WorkerClass]({{% ref "/docs/next/kubernetes/worker-classes" %}}) takes the GPU modes that class lists in `gpu.modes`, `vgpu` only in a tenant entitled to vGPU, and needs a [worker disk with the NVIDIA driver]({{% ref "/docs/next/operations/configuration/kairos-gpu-worker-disk" %}}). On Talos workers the chart loads the NVIDIA kernel modules for any pool with a class entry, unless the pool's `WorkerClass` sets `kernelModules`, which replaces that choice. The modules still have to be in the workers' image, which must include the NVIDIA system extensions. The tenant cluster's GPU addon remains separate configuration.
 
 A pool whose class is deleted keeps its running workers, but a rollout, which a platform upgrade can start without any tenant change, takes down up to `maxUnavailable` workers (one by default on a GPU pool) and does not replace them until a class with that name exists again. Do not delete a class that pools still use. See [managed Kubernetes]({{% ref "/docs/next/kubernetes" %}}) for the cluster and worker-pool setup.
 
