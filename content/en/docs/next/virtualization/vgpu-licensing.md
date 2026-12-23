@@ -17,7 +17,7 @@ Before distributing an image containing an NVIDIA driver, check the applicable d
 ## Platform preparation
 
 1. Enable root entitlement with platform `gpu.vgpu: true`; it defaults to `false`. Grant `gpu.vgpu` on each child Tenant through its parent's administrator. Every ancestor must be entitled. Entitlement is separate from GPU quota.
-2. Define the hoster's `GPUClass` catalog and its source license Secrets in `cozy-system`, each with the key `client_configuration_token.tok`. Use class entries in VMInstance to select a licensed offer; KubernetesNodes pools take passthrough classes only. Raw `name` entries remain the compatibility path; they do not opt into class-based licensing.
+2. Define the hoster's `GPUClass` catalog and its source license Secrets in `cozy-system`, each with the key `client_configuration_token.tok`. Use class entries in VMInstance to select a licensed offer. A KubernetesNodes pool takes a vGPU class only on a Kairos `WorkerClass` that lists `vgpu`, whose [worker disk]({{% ref "/docs/next/operations/configuration/kairos-gpu-worker-disk#vgpu" %}}) already contains the Linux script below. Raw `name` entries remain the compatibility path; they do not opt into class-based licensing.
 3. Confirm that the controller created `gpuclass-<class>-license` in the entitled namespace. Inspect names, keys and conditions, not Secret payloads. The class reports `LicenseSecretMissing` if its source Secret is missing or lacks the token key.
 
 A class-based vGPU start without entitlement is refused. When a required license copy does not exist yet, the launcher waits in `ContainerCreating` with a `FailedMount` event naming the missing Secret; it does not boot without the copy. Neither a pending launcher nor the presence of the CD-ROM proves that the guest has obtained an NVIDIA license.
@@ -100,7 +100,7 @@ Two limits have no Linux equivalent. **An AtStartup task is not guaranteed to ru
 
 ## Rotation and entitlement changes
 
-A new platform token reaches a guest only through a new VMI: an OS reboot inside the same VMI does not refresh its CD-ROM. To rotate, generate the new token on a new allocation or license server instance, replace it in the source Secret, restart each VMI of the class, and then disable leasing on the old allocation. Clearing a tenant's entitlement refuses its next class-based vGPU starts and removes the namespace copies; running guests keep running.
+A new platform token reaches a guest only through a new VMI: an OS reboot inside the same VMI does not refresh its CD-ROM. To rotate, generate the new token on a new allocation or license server instance, replace it in the source Secret, restart each VMI of the class, and then disable leasing on the old allocation. For the workers of a KubernetesNodes pool, [replace the workers]({{% ref "/docs/next/operations/configuration/kairos-gpu-worker-disk#replace-the-workers" %}}) instead of restarting their VMIs. Clearing a tenant's entitlement refuses its next class-based vGPU starts and removes the namespace copies; running guests keep running. A worker pool on a `WorkerClass` that lists `vgpu` keeps its workers too, but no change to the pool takes effect until the tenant is entitled again.
 
 Do not put platform tokens in images, cloud-init, chart values or diagnostic bundles. An entitled guest administrator can read the token by design.
 
