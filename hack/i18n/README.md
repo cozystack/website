@@ -172,6 +172,7 @@ succeeds. A page that reproducibly fails is a signal to translate it by hand.
 | `worklist.py` | diff detector |
 | `translate.py` | translate + review-gate driver; also removes orphaned translations |
 | `run-daily.sh` | daily runner (subscription, until limit, commit + PR) |
+| `publish.sh` | pushes the week branch, opens or comments on its PR; `run-daily.sh` calls it, CI runs it in a job of its own (`I18N_PUBLISH=defer`) |
 | `test_i18n.py` | tests for the pure functions (no network) — `python3 hack/i18n/test_i18n.py` |
 | `../../layouts/partials/translation-banner.html` | reader-facing machine-translation disclaimer |
 
