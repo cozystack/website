@@ -310,6 +310,10 @@ You also have a `kubeconfig` which you will use to access the cluster using `kub
 
 The final stage of deploying a Cozystack cluster on Hetzner is to install Cozystack on a prepared Kubernetes cluster.
 
+{{% alert color="warning" %}}
+RobotLB does not run on this release: every v1.5 patch installs it from `ghcr.io/intreecom/robotlb`, which can no longer be pulled. v1.5 is not one of the supported release lines, so upgrade to a supported release and follow the Hetzner guide for that release.
+{{% /alert %}}
+
 ### 3.1. Start Cozystack Installer
 
 1.  Install the Cozystack operator:
