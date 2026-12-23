@@ -43,6 +43,7 @@ apiVersion: apps.cozystack.io/v1alpha1
 kind: KubernetesNodes
 metadata:
   name: example-kairos
+  namespace: tenant-example
 spec:
   cluster: example
   workerClassName: kairos
@@ -66,7 +67,7 @@ Without a key nobody can log in to the workers. Changing the key replaces the wo
 
 ### GPUs
 
-A Kairos pool takes GPUs only on a class that lists GPU modes in `gpu.modes`. The built-in `kairos` class lists none, because its disk has no NVIDIA driver. A Talos pool can use GPUs when the image of its class has the NVIDIA system extensions.
+A Kairos pool takes GPUs only on a class that lists GPU modes in `gpu.modes`. The built-in `kairos` class lists none, because its disk has no NVIDIA driver. The hoster [builds a disk that has it]({{% ref "/docs/next/operations/configuration/kairos-gpu-worker-disk" %}}) and offers it in a class of its own. A Talos pool can use GPUs when the image of its class has the NVIDIA system extensions.
 
 ## Create a class
 
@@ -116,7 +117,7 @@ spec:
         schematicID: ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515
 ```
 
-On Proxmox a class lists the tags of the VM template in `infrastructureConfig.templateTags`. List every tag the template has and no others, otherwise the template is not found.
+On Proxmox a class lists the tags of the VM template in `infrastructureConfig.templateTags`. List every tag the template has and no others, otherwise the template is not found. If one of them is a Talos version, such as `talos-v1.13.12`, it has to match `bootstrapConfig.version`, or the pool fails.
 
 ### Kairos
 
@@ -134,7 +135,7 @@ spec:
   infrastructureProvider: kubevirt
 ```
 
-Cozystack adds the tag that belongs to the installed release and the Kubernetes version of the pool, so the repository has to carry the same tags as the platform's own. The Cozystack source of the release names them in `packages/apps/kubernetes-nodes/images/kairos-worker-<minor>.tag`.
+Cozystack adds the tag that belongs to the installed release and the Kubernetes version of the pool, so the repository has to carry the same tags as the platform's own. The Cozystack source of the release names them in `packages/apps/kubernetes-nodes/images/`, for example in `kairos-worker-v1.35.tag`.
 
 ### Change the built-in classes
 
