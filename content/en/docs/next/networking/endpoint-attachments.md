@@ -143,13 +143,13 @@ spec:
     method: WholeIP            # required with portClaimRef
 ```
 
-The VM chart creates the claim of a VM's interface under the name `vm-instance-<name>`; `kubectl get portclaims --namespace <tenant>` lists a namespace's claims with their addresses. The controller binds a FloatingIP to the claim's address and reports it as in the cozyplane case above. A claim keeps its address whether or not a pod holds it, so the binding does not wait for a launcher pod and stays in place while the VM is stopped. Exactly one of `serviceName` and `portClaimRef` is set, and an attachment can be switched between them, or to another claim, without releasing its public address.
+The VM chart creates the claim of a VM's interface under the name `vm-instance-<name>`; `kubectl get portclaims --namespace <tenant>` lists a namespace's claims with their addresses. The controller binds a FloatingIP to the claim's address and reports it as in the cozyplane case above. cozyplane pins a claim's address when the VM first starts. From then on the claim keeps it whether or not a pod holds it, so the binding stays in place while the VM is stopped, and an attachment created while it is stopped is bound at once. Exactly one of `serviceName` and `portClaimRef` is set, and an attachment can be switched between them, or to another claim, without releasing its public address.
 
 - The claim must carry the lineage labels of the `applicationRef` (`apps.cozystack.io/application.group`, `.kind` and `.name`), which the VM chart sets. Any other claim reports `Resolved=False` with `EndpointLineageMismatch`, and a missing one `EndpointNotFound`.
 - On a cluster that does not serve `sdn.cozystack.io` PortClaim, which is every networking variant but cozyplane, the attachment reports `EndpointNotFound` and nothing is rendered; use `serviceName` there.
 - A claim on the default network reports `PortClaimNotInVPC`: a FloatingIP binds an address inside a VPC. Attach such a VM through `serviceName`.
 - A claim in another namespace's VPC reports `VPCNotInNamespace`, and a `Dual` address claim `DualStackUnsupportedInVPC`, as above.
-- A claim that has no address yet, or none of the public address's family, reports `WaitingForVPCAddress`. cozyplane pins a claim's address when a pod first binds it.
+- A claim that has no address yet, or none of the public address's family, reports `WaitingForVPCAddress` and nothing is bound. This is what an attachment to a VM that has never started reports until its first start.
 
 ## Engines with in-protocol discovery
 
