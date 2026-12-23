@@ -16,7 +16,7 @@ This guide covers GPU sharing for **containers in tenant Kubernetes clusters**. 
 HAMi sits between the Kubernetes scheduler and the NVIDIA GPU driver:
 
 - A **Scheduler Extender** adds GPU-aware scheduling decisions (filtering and binding) so pods land on nodes with enough GPU capacity.
-- A **Device Plugin** registers virtual GPU resources (`nvidia.com/gpu`, `nvidia.com/gpumem`, `nvidia.com/gpucores`) with kubelet.
+- A **Device Plugin** registers virtual GPUs (`nvidia.com/gpu`) with kubelet. Requests for `nvidia.com/gpumem` and `nvidia.com/gpucores` are counted by the HAMi scheduler and do not appear among the node's resources.
 - A **MutatingWebhook** automatically routes GPU pods to the HAMi scheduler.
 - **HAMi-core** (`libvgpu.so`) is injected into workload containers via `LD_PRELOAD` to enforce memory and compute isolation at the CUDA API level.
 
@@ -120,6 +120,14 @@ All parameters below are relative to the `valuesOverride.hami` key shown in the 
 | `scheduler.defaultSchedulerPolicy.gpuSchedulerPolicy` | GPU packing strategy: `binpack` or `spread` | `spread` |
 
 ## Known limitations
+
+### Node group autoscaling
+
+The cluster autoscaler does not add workers for a pod with a non-zero request for `nvidia.com/gpumem`, `nvidia.com/gpumem-percentage` or `nvidia.com/gpucores`. Such a pod stays `Pending` until an existing worker has room for it, whether the node group is empty or already has workers.
+
+This includes a pod that asks only for `nvidia.com/gpu`, because HAMi adds `nvidia.com/gpucores: 100` to it. Nodes do not report these resources, so the autoscaler finds that the pod fits no worker it could add. Its event on the pod names the missing resource, for example `Insufficient nvidia.com/gpucores`.
+
+Set `spec.minReplicas` of the node group's [`KubernetesNodes`](/docs/next/kubernetes/worker-classes/#create-a-pool) resource to the number of workers these pods need.
 
 ### glibc compatibility
 
