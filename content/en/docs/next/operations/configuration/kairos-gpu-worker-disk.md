@@ -151,7 +151,7 @@ A new token reaches a worker only with a new VMI, not with a reboot of its syste
 
 ### Replace the workers
 
-Delete the pool's Machines in the management cluster one at a time. The pool then creates a new worker for each. **Data on the old worker's disk is lost**, local volumes included, so move it off first. The deletion drains the worker, and a PodDisruptionBudget in the tenant cluster can hold it up.
+Delete the pool's Machines in the management cluster one at a time. The pool creates a new worker for each once the old Machine is gone. **Data on the old worker's disk is lost**, local volumes included, so move it off first.
 
 List the Machines first, where the Kubernetes resource is named `example` and the pool `example-gpu`:
 
@@ -163,7 +163,16 @@ kubectl --context YOUR_CONTEXT --namespace tenant-example delete machines.cluste
 
 The new worker boots the disk that the pool's templates name now, so the registry still has to have that disk. The old worker is gone before the new one is ready, so a pool with one GPU worker has none in the meantime. After each deletion, the last one included, wait until the new worker is ready and [has its license](#check-the-license). For a pool without an SSH key, look for the worker's lease on the license server instead.
 
-This was run on a cluster for a class that got its license after the worker had started. The host then had free GPUs. With none free, the new worker has to wait for the GPU of the old one, and that case was not run. A change from one token to another was not run either. In a rotation, check on the license server that the first new worker holds its lease on the new allocation before you replace the others.
+The deletion drains the worker first, and the drain has no time limit. A PodDisruptionBudget in the tenant cluster can stop it for good. This happens when the budget allows no eviction at all, or when the pods it protects can run only on the new worker, as in a pool with one GPU worker that cannot grow. The pool does not create the replacement before the drain ends. The `delete` command then does not return. In another terminal, the Machine shows what it waits for, with up to three pods for each reason:
+
+```bash
+kubectl --context YOUR_CONTEXT --namespace tenant-example get machines.cluster.x-k8s.io MACHINE_NAME \
+  --output jsonpath='{.status.conditions[?(@.type=="Deleting")].message}'
+```
+
+If it names a disruption budget, relax the budget in the tenant cluster until the new worker is ready, or delete those pods there. Pods that fit on no other worker are then down until the new one runs them. The message can also name volumes that are still attached to the old worker. That wait has no time limit either.
+
+This was run on a cluster for a class that got its license after the worker had started. The host then had free GPUs. With none free, the new worker can start once the VM of the old one has stopped and released its GPU, unless another VM takes that GPU first. That case was not run, and neither was a drain held up by a PodDisruptionBudget. A change from one token to another was not run either. In a rotation, check on the license server that the first new worker holds its lease on the new allocation before you replace the others.
 
 ### Check the license
 
