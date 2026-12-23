@@ -15,8 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: fetch-telemetry
@@ -26,10 +25,22 @@ jobs:
   fetch-telemetry:
     runs-on: ubuntu-latest
     steps:
+      # A push or PR made with GITHUB_TOKEN starts no workflows, so the PR
+      # would never get the required site build checks.
+      - name: Mint repository-scoped cozystack-ci token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ secrets.COZYSTACK_CI_CLIENT_ID }}
+          private-key: ${{ secrets.COZYSTACK_CI_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
           ref: 'main'
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -77,7 +88,7 @@ jobs:
       - name: Open pull request if not exists
         if: steps.changes.outputs.changed == 'true'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           pr_state=$(gh pr view update-telemetry --json state --jq .state 2>/dev/null || echo "")
           echo "Current PR state: ${pr_state:-NONE}"
