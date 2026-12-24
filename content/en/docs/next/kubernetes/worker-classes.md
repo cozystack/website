@@ -177,10 +177,10 @@ An upgrade moves each older pool to a class without replacing its workers. The p
 
 Two things do replace the workers of an older pool in the same upgrade:
 
-- The CPU, memory, instance type or GPUs of the pool changed together with the upgrade.
+- The CPU, memory, instance type or GPUs of the pool, or a reservation or eviction threshold in its `kubelet` field, changed together with the upgrade. A reservation removed from a pool whose size comes only from its instance type is an exception: that change waits.
 - The pool has `taints`, or `labels` other than `node-restriction.kubernetes.io` and `node.cluster.x-k8s.io` ones. The older release ignored these fields, so they can be in a pool without any effect until the upgrade. If the new release refuses one of the keys, such as a `node-role.kubernetes.io` label, the release of the pool fails instead, and the pool keeps its workers.
 
-Any other change that needs new templates, such as another `version` or `diskSize`, waits if it comes together with the upgrade, unless one of the two things above replaces the workers anyway. To apply it without waiting, set `templateRevision` to a new value after the upgrade.
+Any other change that needs new templates, such as another `version` or `diskSize`, waits if it comes together with the upgrade, unless one of the two things above replaces the workers anyway. To apply a change that waits, set `templateRevision` to a new value after the upgrade.
 
 A job in the namespace of the pool does the move after the upgrade. Its log says which class the pool got, or why it stayed without one. The name of the job is the name of the pool's release and `-workerclass-migration`, cut to 63 characters:
 
