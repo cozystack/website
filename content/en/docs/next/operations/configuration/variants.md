@@ -132,7 +132,7 @@ On `isp-full`, `bundles.system.networkingVariant` selects the CNI. The default, 
 The `cozyplane` networking variant is **experimental**. It has no end-to-end test coverage and is not for production clusters.
 {{% /warning %}}
 
-On `cozyplane`, CiliumNetworkPolicy and CiliumClusterwideNetworkPolicy objects still apply, so the components that ship them install, but nothing enforces them. Tenant isolation on the default network is not in effect, and neither are the platform components' own Cilium policies, including their `ingressDeny` rules.
+On `cozyplane`, CiliumNetworkPolicy and CiliumClusterwideNetworkPolicy objects still apply, so the components that ship them install, but nothing enforces them: the platform components' own Cilium policies, including their `ingressDeny` rules, are not in effect. Tenants are isolated on the default network by the upstream NetworkPolicy objects every tenant gets, which cozyplane enforces. Those cannot keep a tenant pod off a node address: cozyplane leaves traffic to the nodes to its operator-only HostFirewall, so host-network listeners, the Kubernetes API server included, stay reachable from tenant pods.
 
 The platform refuses the following combinations on `cozyplane` and fails the render:
 
