@@ -26,11 +26,13 @@ There are two options for network connectivity between Cozystack nodes in the cl
 
     For this option, dedicated servers must be deployed on [Hetzner robot](https://robot.hetzner.com/).
     Hetzner also requires using its own load balancer, RobotLB, in place of Cozystack's default MetalLB.
-    Cozystack includes RobotLB as an optional component since release v0.35.0. In v1.8 and earlier the component runs robotlb, and later releases run [go-robotlb](https://github.com/aenix-io/go-robotlb).
+    Cozystack includes RobotLB as an optional component since release v0.35.0. In v1.8.1 and earlier the component runs robotlb, and later releases run [go-robotlb](https://github.com/aenix-io/go-robotlb).
 
-    Before upgrading a v1.8 cluster that uses RobotLB, read [Switching from robotlb](https://github.com/aenix-io/go-robotlb/blob/v0.1.0/docs/switching-from-robotlb.md). For example, a new load balancer without the `robotlb/lb-location` annotation no longer defaults to `hel1`, and a Service with `loadBalancerSourceRanges` is refused.
+    Before upgrading a cluster that uses RobotLB from v1.8.1 or earlier, read [Switching from robotlb](https://github.com/aenix-io/go-robotlb/blob/v0.2.0/docs/switching-from-robotlb.md). For example, unless `ROBOTLB_DEFAULT_LB_LOCATION` is set, a new load balancer without the `robotlb/lb-location` annotation goes to `hel1` only when neither its Primary IP nor its private network sets the location, and a Service with `loadBalancerSourceRanges` is refused.
 
     Also remove any `robotlb.image` override from the `cozystack.hetzner-robotlb` Package, such as the image tag workaround for robotlb 0.1.0. go-robotlb does not publish those tags, so the controller pod would fail to pull its image.
+
+    An upgrade from any v1.8 release or earlier also changes virtual machines with external access, see [External access to virtual machines](#external-access-to-virtual-machines).
     
 -   **Using only dedicated servers' public IPs.**
     This option is valid for a proof-of-concept installation, but not recommended for production.
@@ -453,6 +455,40 @@ kubectl patch -n tenant-root tenants.apps.cozystack.io root --type=merge -p '
   "monitoring": true
 }}'
 ```
+
+## External access to virtual machines
+
+With RobotLB in place of MetalLB, the load balancer reaches a Service through its node ports on the node's own address, not through the Service's address. Cozystack recognises this setup from the enabled and disabled packages, so there is nothing to configure; `networking.loadBalancer.forwardsToNodePorts` in the [platform values]({{% ref "/docs/next/operations/configuration/platform-package#networking" %}}) overrides it. A VM with `external: true` gets a LoadBalancer Service with node ports, and RobotLB creates a Hetzner Cloud Load Balancer for it.
+
+Only part of the VM's external access options work this way:
+
+-   `externalMethod: PortList` with TCP ports in `externalPorts` works. At least one port is required: with an empty list the VM's release fails.
+-   `externalMethod: WholeIP` makes the VM's release fail. Passing every port and protocol to the VM needs an address routed to the server, which a Hetzner Cloud Load Balancer does not provide.
+-   UDP and ICMP do not reach the VM, and `externalAllowICMP` has no effect.
+-   [Endpoint attachments]({{% ref "/docs/next/networking/endpoint-attachments" %}}) are not available, because they take their addresses from MetalLB.
+
+Each external VM gets a load balancer of its own. Hetzner bills each of them, and they count against the limit on load balancers of your Hetzner account, which all its projects share. Each port in `externalPorts` also takes a node port. If the tenant has a `services.nodeports` quota without room for them, the VM's release fails. To free node ports, remove ports from `externalPorts` or set `external: false`. Rolling back to the chart from before the upgrade keeps them for every port still listed.
+
+A balancer type holds a fixed number of services, one per port: 5 for `lb11`, 15 for `lb21` and 30 for `lb31`. The VM application has no setting for the type, so its balancer gets the RobotLB default, which is `lb11`. The default is shared: it applies to every Service that does not name a type, the ingress included, and changing it moves their existing balancers too. Each type change stops traffic through the balancer for about 20 seconds with the default health check, until Hetzner sees the targets healthy again. To change the default, add it to the Secret from step 3.2 and restart RobotLB:
+
+```bash
+kubectl patch secret hetzner-robotlb-credentials \
+  --namespace=cozy-hetzner-robotlb \
+  --patch='{"stringData":{"ROBOTLB_DEFAULT_LB_TYPE":"lb21"}}'
+
+kubectl rollout restart deployment/robotlb \
+  --namespace=cozy-hetzner-robotlb
+```
+
+When a VM lists more ports than its balancer type holds, RobotLB exposes the first ones in `externalPorts` order. Each port left out gets `robotlb.aenix.io/BalancerTypeLimitExceeded` in the Service status, and the Service gets a `LoadBalancerPortsNotExposed` warning event. List the ports that matter most first and add new ones at the end: a port added in front can take the place of one that already works.
+
+The node ports are open on the node that runs the VM. If that node has a public address and no firewall in front of it, clients can reach the VM's ports there directly, past the load balancer.
+
+The load balancer sends traffic only to the node that runs the VM. After a live migration the VM cannot be reached through it until the load balancer switches to the new node and sees it healthy.
+
+The VM sees incoming connections from the load balancer, not from the client. Traffic the VM sends out leaves through its node, with the node's address.
+
+When a cluster is upgraded from v1.8 or earlier, every VM that already has `external: true` and lists ports with `PortList` gets its load balancer at once. Its ports then start to count against the tenant's `services.nodeports` quota. A VM with `WholeIP` or an empty `externalPorts` keeps running, but its release fails and no other change to that VM is applied until its owner switches it to `PortList` with TCP ports or sets `external: false`. Both work on a running VM: for `external: false` the chart deletes the external Service and creates an internal one.
 
 ## Notes and Troubleshooting
 
