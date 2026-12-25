@@ -209,7 +209,7 @@ Dashboard and LINSTOR oauth2-proxy instances retain the external issuer and brow
 
 Keycloak does not need to trust the CA that issued its own ingress certificate. TLS terminates at the ingress controller and the Keycloak pod receives HTTP on the `keycloak-http` Service.
 
-Keycloak needs a private CA in its truststore only when it initiates TLS to a private endpoint, such as an external identity provider, LDAPS server, or SMTP server. Upstream Keycloak accepts PEM or PKCS12 files through `KC_TRUSTSTORE_PATHS`, but the current Cozystack Keycloak chart does not expose an additional volume mount for such a file. `extraEnv` alone is not sufficient because the CA must also be mounted. Add first-class chart support before configuring this case; do not patch the generated StatefulSet manually because Flux will reconcile it back.
+Keycloak needs a private CA in its truststore only when it initiates TLS to a private endpoint, such as an external identity provider, LDAPS server, or SMTP server. List such CAs in `authentication.oidc.keycloakTruststores` in the Platform Package: each entry names one key of an existing Secret or ConfigMap in `cozy-keycloak`, and Keycloak loads it at startup. [Connecting Active Directory or LDAP]({{% ref "/docs/next/operations/oidc/ldap#trust-a-private-ca-for-ldaps" %}}) walks through it. Do not patch the generated StatefulSet manually because Flux will reconcile it back.
 
 ## Configure browsers and kubelogin
 
