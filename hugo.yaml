@@ -265,6 +265,7 @@ params:
   description: Cozystack — open-source cloud platform on Kubernetes for managed VMs, databases, S3 storage, and GPU workloads. CNCF Sandbox project.
   copyright: Cozystack a Series of LF Projects, LLC
   ahrefsAnalytics: sEZ/gu88M21DndmPulYRFw
+  metricoolHash: 25e55afdbaa92ef6fe09c26328a4a0e8
   github_repo: https://github.com/cozystack/website
   github_branch: main
   github_project_repo: https://github.com/cozystack/cozystack
