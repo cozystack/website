@@ -291,7 +291,7 @@ Out of the box, no extra config required. The controller:
 - Per-app listener naming: `https-<first-label>-<8-hex>` (e.g. `https-harbor-deadbeef`).
 - Per-app cert naming: `<tgw>-<first-label>-<8-hex>-tls`.
 
-Adding a tenant-owned app — whether under the owning tenant or under any inheriting child — is purely a matter of deploying its HTTPRoute. No edits to the platform Package needed. Platform-managed cozy-* services (dashboard, keycloak, grafana, alerta, cozystack-api, vm-exportproxy, cdi-uploadproxy) remain gated by `publishing.exposedServices` exactly as in the ingress flow — only services on that list render their HTTPRoute / TLSRoute when `gateway.enabled=true`.
+Adding a tenant-owned app — whether under the owning tenant or under any inheriting child — is purely a matter of deploying its HTTPRoute. No edits to the platform Package needed. Among the platform-managed services, dashboard, cozystack-api, vm-exportproxy and cdi-uploadproxy stay gated by `publishing.exposedServices` as in the ingress flow: they render their HTTPRoute / TLSRoute only when `gateway.enabled=true` and their name is on that list. Keycloak, Grafana and Alerta are not on it and need no entry. Keycloak is published whenever OIDC is enabled, which is what installs it, and the other two whenever monitoring is.
 
 ### DNS-01 (opt-in)
 
@@ -622,6 +622,8 @@ Owning tenants then declare `spec.gateway: true` at creation time. Their descend
 
 ### For an existing cluster
 
+This section keeps ingress-nginx running next to the Gateway, which needs an address of its own for the Gateway. If the cluster publishes on node addresses (`publishing.externalIPs`), or you want to remove ingress-nginx, use [Switching a cluster from ingress-nginx to Gateway API]({{% ref "/docs/next/networking/switch-to-gateway-api" %}}) instead.
+
 Order matters — flipping `gateway.enabled: true` before any Gateway exists causes a live outage on the platform-managed exposed services. The cozy-* HTTPRoutes start rendering and the matching Ingresses are deleted, but the Gateway they ParentRef does not yet exist, so external traffic to dashboard / keycloak / Kubernetes API / VM export / CDI upload is dropped until both the Gateway is `Programmed` and — on the ACME cert modes — its Certificates are `Ready`. Do the per-tenant opt-in **first**, the platform flip **second**.
 
 Every per-tenant TenantGateway, its rendered Gateway, and (on the ACME cert modes) its Issuer and — in DNS-01 mode — its wildcard Certificate are derived from a fixed name — the chart hardcodes the `TenantGateway` to `cozystack`, and the controller derives `cozystack-gateway` (Issuer), `cozystack-gateway-tls` (DNS-01 wildcard cert), and `cozystack-http-redirect` (HTTP→HTTPS redirect route) from it. Every kubectl command below uses those literal names regardless of which tenant owns the Gateway.
@@ -673,8 +675,8 @@ Every per-tenant TenantGateway, its rendered Gateway, and (on the ACME cert mode
      --for=condition=Ready --timeout=10m
    ```
 
-3. Flip `gateway.enabled: true` on the platform Package. This rerenders cert-manager ClusterIssuers and the exposed-service templates. Existing `Ingress` objects for dashboard / keycloak / grafana / alerta / cozystack-api (Kubernetes API) / vm-exportproxy / cdi-uploadproxy are deleted by Flux as they are replaced by `HTTPRoute` / `TLSRoute` — which now attach to the already-Programmed Gateway with no outage window.
-4. Once every tenant tree has migrated, ingress-nginx is no longer needed for cozystack-native services. A platform-level disable mechanism for the `cozystack.ingress-application` package source is tracked separately; today the bundle still renders it, and the controller can remain installed as a no-op for tenants that haven't migrated.
+3. Flip `gateway.enabled: true` on the platform Package. This rerenders cert-manager ClusterIssuers and the exposed-service templates. Existing `Ingress` objects for dashboard / keycloak / grafana / alerta / cozystack-api (Kubernetes API) / vm-exportproxy / cdi-uploadproxy are deleted by Flux as they are replaced by `HTTPRoute` / `TLSRoute` — which attach to the Gateway. Each service is unreachable from the moment its `Ingress` goes until its route is accepted and, under HTTP-01, its certificate is issued. If the Gateway answers on another address than ingress-nginx, its DNS record has to change as well.
+4. Once every tenant tree has migrated, ingress-nginx is no longer needed for cozystack-native services. The controller can stay installed for tenants that have not migrated. To remove it from the root tenant and hand its addresses to the Gateway, follow [Switching a cluster from ingress-nginx to Gateway API]({{% ref "/docs/next/networking/switch-to-gateway-api" %}}), which has the checks to run first, the order of steps and the measured outage.
 
 Applications that live in upstream vendored charts (harbor, bucket) attach to their owner tenant's Gateway through `_namespace.gateway`, which the tenant chart populates automatically once the owner sets `spec.gateway: true` (and propagates to inheriting children).
 

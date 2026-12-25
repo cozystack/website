@@ -291,7 +291,7 @@ Out of the box, no extra config required. The controller:
 - Per-app listener naming: `https-<first-label>-<8-hex>` (e.g. `https-harbor-deadbeef`).
 - Per-app cert naming: `<tgw>-<first-label>-<8-hex>-tls`.
 
-Adding a tenant-owned app — whether under the owning tenant or under any inheriting child — is purely a matter of deploying its HTTPRoute. No edits to the platform Package needed. Platform-managed cozy-* services (dashboard, keycloak, grafana, alerta, cozystack-api, vm-exportproxy, cdi-uploadproxy) remain gated by `publishing.exposedServices` exactly as in the ingress flow — only services on that list render their HTTPRoute / TLSRoute when `gateway.enabled=true`.
+Adding a tenant-owned app — whether under the owning tenant or under any inheriting child — is purely a matter of deploying its HTTPRoute. No edits to the platform Package needed. Among the platform-managed services, dashboard, cozystack-api, vm-exportproxy and cdi-uploadproxy stay gated by `publishing.exposedServices` as in the ingress flow: they render their HTTPRoute / TLSRoute only when `gateway.enabled=true` and their name is on that list. Keycloak, Grafana and Alerta are not on it and need no entry. Keycloak is published whenever OIDC is enabled, which is what installs it, and the other two whenever monitoring is.
 
 ### DNS-01 (opt-in)
 
