@@ -41,7 +41,7 @@ Complete the following steps to prepare your servers for installing Cozystack:
     Complete the steps from the [Prerequisites section](https://github.com/Intreecom/robotlb/blob/master/README.md#prerequisites)
     of RobotLB's README:
 
-    1.  Create a [vSwitch](https://docs.hetzner.com/cloud/networks/connect-dedi-vswitch/).
+    1.  Create a [vSwitch](https://docs.hetzner.com/robot/dedicated-server/network/vswitch/).
     2.  Use it to assign IPs to your dedicated servers on Hetzner.
     3.  Create a subnet to [connect your dedicated servers](https://docs.hetzner.com/cloud/networks/connect-dedi-vswitch/). 
 
@@ -200,7 +200,7 @@ but has instructions and examples specific to Hetzner.
     If you have more and want to separate control plane and worker nodes, use `templates/worker.yaml` to produce worker configs:
 
     ```bash
-    taml template -e 12.34.56.104 -n 12.34.56.104 -t templates/worker.yaml -i > nodes/worker1.yaml
+    talm template -e 12.34.56.104 -n 12.34.56.104 -t templates/worker.yaml -i > nodes/worker1.yaml
     ```
 
 1.  Edit each node's configuration file, adding the VLAN configuration.
@@ -310,6 +310,10 @@ You also have a `kubeconfig` which you will use to access the cluster using `kub
 
 The final stage of deploying a Cozystack cluster on Hetzner is to install Cozystack on a prepared Kubernetes cluster.
 
+{{% alert color="warning" %}}
+RobotLB does not run on this release: every v1.4 patch installs it from `ghcr.io/intreecom/robotlb`, which can no longer be pulled. v1.4 is not one of the supported release lines, so upgrade to a supported release and follow the Hetzner guide for that release.
+{{% /alert %}}
+
 ### 3.1. Start Cozystack Installer
 
 1.  Install the Cozystack operator:
@@ -390,7 +394,7 @@ The final stage of deploying a Cozystack cluster on Hetzner is to install Cozyst
 
 ### 3.2 Create a Load Balancer with RobotLB
 
-Hetzner requires using its own RobotLB instead of Cozysatck's default MetalLB.
+Hetzner requires using its own RobotLB instead of Cozystack's default MetalLB.
 RobotLB is already installed as a component of Cozystack and running as a service in it.
 Now it needs a token to create a load balancer resource in Hetzner.
 
