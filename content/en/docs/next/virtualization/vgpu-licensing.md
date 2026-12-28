@@ -65,7 +65,7 @@ if ((Get-FileHash -LiteralPath './Set-CozystackVgpuLicense.ps1' -Algorithm SHA25
 
 Use a systemd-based image with the NVIDIA guest driver and its `nvidia-gridd.service`. The script needs POSIX `/bin/sh` tools, util-linux `lsblk`, `blkid`, `findmnt`, `mount` and `umount`, and `udevadm`; check them in the actual image. `/run/cozystack-vgpu-license` must be on `tmpfs` or `ramfs`, and the directory of `/etc/nvidia/gridd.conf` must be writable when the client starts. The script does not install packages or create the memory mount.
 
-Run these commands as root in the image build, from the verified download directory:
+Install the driver first, as described in [Keep the driver working after kernel updates](#keep-the-driver-working-after-kernel-updates). Then run these commands as root in the image build, from the verified download directory:
 
 ```bash
 systemctl stop nvidia-gridd.service
@@ -80,6 +80,56 @@ systemctl enable nvidia-gridd.service
 The drop-in runs the oneshot before every start of the licensing client. It removes the old managed token, mounts the single `GPULICENSE` CD-ROM read-only, copies the token into the memory-backed directory with mode `0744`, and sets `FeatureType` in `gridd.conf`. Without the CD-ROM it leaves the directory empty; with malformed or ambiguous media it fails. A failed preparation blocks the licensing client, not VM boot. Validate a fresh boot of the resulting image.
 
 The token stays off the root disk, but memory-backed storage can still reach persistent storage: [tmpfs can swap](https://docs.kernel.org/filesystems/tmpfs.html), and hibernation, core dumps and memory snapshots can capture it. The script does not disable them; set the image's swap and snapshot policy accordingly.
+
+### Keep the driver working after kernel updates
+
+A built NVIDIA kernel module fits one kernel. Install the guest driver with [DKMS](https://github.com/dkms-project/dkms), so that a tenant can update the kernel, for example for an urgent security fix, without waiting for a new image. DKMS then rebuilds the module when the new kernel is installed.
+
+These steps are for Ubuntu 24.04 and newer. Older releases and other distributions need the same parts, but package names, the boot menu settings and what happens after a failed build differ.
+
+The installer builds the module for the running kernel, so first bring the image build to its newest kernel, as root:
+
+```bash
+apt-get update
+apt-get --yes full-upgrade
+reboot
+```
+
+Then install the driver:
+
+```bash
+apt-get install --yes dkms gcc make linux-headers-generic
+sh ./<GUEST_DRIVER>.run --dkms
+dkms status
+```
+
+`dkms status` must list the `nvidia` module as `installed` for that kernel. NVIDIA describes the other installer options in its [user guide](https://docs.nvidia.com/vgpu/latest/grid-vgpu-user-guide/installing-grid-vgpu-display-drivers.html#installing-vgpu-drivers-linux-from-run-file).
+
+Leave `dkms`, the compiler, `make` and the kernel headers metapackage in the finished image. The metapackage brings in the headers of every new kernel, while a package such as `linux-headers-<version>` stays at one version. It has to match the kernel of the image. Prefer the default kernel of an LTS release to the HWE one, which moves to new major versions that the driver may not support.
+
+Ubuntu cloud images hide the boot menu. Show it, so that a tenant can go back to the previous kernel:
+
+```bash
+printf 'GRUB_TIMEOUT_STYLE=menu\nGRUB_TIMEOUT=5\nGRUB_RECORDFAIL_TIMEOUT=5\n' > /etc/default/grub.d/99-boot-menu.cfg
+update-grub
+```
+
+DKMS signs the modules it builds and creates a key pair for that if there is none. Delete the pair as the last step of the image build, otherwise every VM made from the image has the same private key:
+
+```bash
+rm --force /var/lib/shim-signed/mok/MOK.priv /var/lib/shim-signed/mok/MOK.der
+```
+
+Tell tenants to run `dkms status` before every reboot, because automatic updates can install a new kernel too. The module has to be `installed` for the newest kernel. If it is not, do not reboot yet:
+
+- If the kernel headers are missing, the update succeeds and DKMS only prints a message. Install the headers of the new kernel, which starts the build, and check again.
+- If the build fails, `apt` ends with an error and the new kernel is left half set up, possibly without an initramfs or a boot entry. Fix the cause and run `dpkg --configure --pending`, or remove the packages of the new kernel.
+
+A new kernel without the module boots, but the vGPU does not work. The same happens after any kernel update in an image without DKMS. To get the vGPU back, open the graphical console with `virtctl vnc`, reboot from inside the guest and choose the previous kernel under "Advanced options" in the boot menu. Then remove the packages of the new kernel, otherwise the next reboot starts it again. Removing them can also remove the kernel metapackages, and the VM then gets no kernel updates until they are installed again.
+
+DKMS does not add support for a new kernel to an old driver. NVIDIA [says](https://download.nvidia.com/XFree86/Linux-x86_64/580.95.05/README/installdriver.html#RegisteringTheNda02d) that it helps with minor kernel updates, such as security updates of a distribution, and that a major one may need a newer driver. Until there is a guest driver that supports both the new kernel and the vGPU Manager on the host, the VM stays on the previous kernel.
+
+These steps do not cover VMs with Secure Boot. There the guest loads the module only if it is signed with a key that the VM trusts, so each VM needs its own key, enrolled as the [DKMS documentation](https://github.com/dkms-project/dkms#secure-boot) describes. On Ubuntu the public key is `/var/lib/shim-signed/mok/MOK.der`, not the path shown there.
 
 ## Windows image installation
 
