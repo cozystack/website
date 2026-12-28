@@ -15,7 +15,7 @@ Attaching and detaching never touches the application's own Services, values or 
 
 ## Prerequisites
 
-- The `cozystack.address-controller` and `cozystack.metallb-iad` packages enabled, and at least one `IPAddressClass` to draw from, as set up in [Reserved IP addresses]({{% ref "/docs/next/networking/reserved-ip-addresses" %}}). A tenant that names no class draws from the class annotated as the default.
+- The `cozystack.address-controller` and `cozystack.metallb-iad` packages enabled, and at least one `IPAddressClass` to draw from, as set up in [Reserved IP addresses]({{% ref "/docs/next/networking/reserved-ip-addresses" %}}). A tenant that names no class draws from the class annotated as the default. A cluster that runs RobotLB in place of MetalLB, as the [Hetzner guide]({{% ref "/docs/next/install/providers/hetzner" %}}) sets up, has no address source for attachments.
 - For the VM datapath modes below, cozy-proxy deployed. The platform's system bundle deploys it on the full variants and declares it to the controller; on the slim variants it is opt-in.
 - `EndpointAttachment`s follow the access tenants have to applications: the roles that can manage applications in a tenant namespace can manage attachments there, and every access level from view upward can read them. `count/endpointattachments.local.sdn.cozystack.io` works with a stock `ResourceQuota`. The scarce resource, addresses, is already bounded at the claim.
 
