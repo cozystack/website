@@ -175,12 +175,13 @@ Do not delete a class that pools still use. Such a pool keeps its workers, but i
 
 An upgrade moves each older pool to a class without replacing its workers. The pool gets the class `talos` when its settings match that class. Otherwise it gets a class of its settings, named `legacy-` and a hash. New pools cannot use a `legacy-` class.
 
-Two things do replace the workers of an older pool in the same upgrade:
+Three things do replace the workers of an older pool in the same upgrade:
 
+- The `version` of the pool asks for another Kubernetes minor than its workers run. That is the case when `version` changed together with the upgrade, or earlier while the release of the pool was suspended or failing. A newer patch release of the same minor waits. If the Talos release of the pool does not support the new minor, or the control plane of the cluster runs an older one, the release of the pool fails instead, and the pool keeps its workers.
 - The CPU, memory, instance type or GPUs of the pool, or a reservation or eviction threshold in its `kubelet` field, changed together with the upgrade. A reservation removed from a pool whose size comes only from its instance type is an exception: that change waits.
 - The pool has `taints`, or `labels` other than `node-restriction.kubernetes.io` and `node.cluster.x-k8s.io` ones. The older release ignored these fields, so they can be in a pool without any effect until the upgrade. If the new release refuses one of the keys, such as a `node-role.kubernetes.io` label, the release of the pool fails instead, and the pool keeps its workers.
 
-Any other change that needs new templates, such as another `version` or `diskSize`, waits if it comes together with the upgrade, unless one of the two things above replaces the workers anyway. To apply a change that waits, set `templateRevision` to a new value after the upgrade.
+Any other change that needs new templates, such as another `diskSize`, waits if it comes together with the upgrade, unless one of the three things above replaces the workers anyway. To apply a change that waits, set `templateRevision` to a new value after the upgrade.
 
 A job in the namespace of the pool does the move after the upgrade. Its log says which class the pool got, or why it stayed without one. The name of the job is the name of the pool's release and `-workerclass-migration`, cut to 63 characters:
 
