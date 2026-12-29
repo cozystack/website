@@ -8,6 +8,8 @@ images:
   - "social-card.png"
 ---
 
+{{< figure src="social-card.png" alt="Upgrading Cozystack to 1.8 in production: one command, 121 HelmReleases, no virtual machine restarts" width="720" >}}
+
 We maintain Cozystack, and we upgraded our own production cluster from 1.7.1 to 1.8.0 while recording the whole process: every command and its output, terminal recordings, and the state of the platform every 16 seconds. Three commands started the upgrade. In 34 minutes, without the administrator, the platform ran four data migrations and brought all of its HelmReleases to the Ready status, respecting the 705 dependencies between them, and none of the standalone virtual machines in the tenants rebooted. This post explains how the upgrade mechanism works, what an administrator does before and after the upgrade, and where we had to step in, and it ends with a checklist and a cluster health check script you can run yourself.
 
 ## Why the upgrade mechanism matters
