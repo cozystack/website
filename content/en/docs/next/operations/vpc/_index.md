@@ -26,6 +26,8 @@ additionalInterfaces:
   - networkAttachment: subnet-<id>
 ```
 
+This applies to Kube-OVN networking. With cozyplane networking, name the VPC itself in `primaryInterface.vpc.name`, or in `vpc.name` of an additional interface.
+
 Each subnet will be represented as a secondary network interface.
 For some guest operating system distributions, you will need to add network interface configuration to the virtual machine's user-data.
 You can also bring secondary interfaces up manually, getting IP addresses from DHCP.
