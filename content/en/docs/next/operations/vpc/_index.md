@@ -19,9 +19,14 @@ Check it on the Details tab of your VPC.
 
 ### 2. Specify Subnet IDs during resource creation 
 
-While creating a VM, fill in subnets IDs in Subnets part of a resource settings.
+While creating a VM, add one entry to `additionalInterfaces` for each subnet and put the subnet ID in its `networkAttachment` field:
 
-![VM Subnets](vm-subnets.png)
+```yaml
+additionalInterfaces:
+  - networkAttachment: subnet-<id>
+```
+
+This applies to Kube-OVN networking. With cozyplane networking, name the VPC itself in `primaryInterface.vpc.name`, or in `vpc.name` of an additional interface.
 
 Each subnet will be represented as a secondary network interface.
 For some guest operating system distributions, you will need to add network interface configuration to the virtual machine's user-data.

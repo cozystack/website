@@ -186,4 +186,4 @@ Cozystack v1.8 has no supported way to move an existing cluster from a shared et
 Such a move is a Kamaji datastore migration: it blocks writes to the cluster's Kubernetes API while the data is copied, and afterwards every worker's kubelet has to be restarted before it starts new pods.
 To give a workload a cluster with its own etcd, create a new cluster and move the workload to it.
 
-Features that need the cluster's own etcd, such as running the cluster inside a cozyplane VPC with the `network` field, are not available to a cluster on a shared etcd.
+Features that need the cluster's own etcd, such as running the cluster inside a cozyplane VPC with the `vpc` field, are not available to a cluster on a shared etcd.

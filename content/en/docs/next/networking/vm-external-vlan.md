@@ -23,7 +23,7 @@ Three pieces cooperate:
 
 1. A **Linux bridge on each node** that enslaves the tagged VLAN sub-interface. This is node-level networking — it is configured by your node provisioning (netplan / Talos machine config / systemd-networkd), not by a Cozystack chart.
 2. A **`NetworkAttachmentDefinition`** of type `bridge` referencing that bridge, created in the VM's tenant namespace.
-3. The **`vm-instance`** application referencing the NetworkAttachmentDefinition by name in `.networks`, with the guest's static address supplied through cloud-init.
+3. The **`vm-instance`** application referencing the NetworkAttachmentDefinition by name in `.additionalInterfaces`, with the guest's static address supplied through cloud-init.
 
 ## Prerequisites
 
@@ -94,8 +94,8 @@ instanceType: u1.medium
 instanceProfile: ubuntu
 disks:
   - name: example-system
-networks:
-  - name: vlan100
+additionalInterfaces:
+  - networkAttachment: vlan100
 cloudInit: |
   #cloud-config
   write_files:
@@ -118,7 +118,7 @@ The VM ends up with two interfaces: the always-present **pod-network** NIC (`def
 
 ## Gotchas
 
-- **VMs are dual-homed.** The `vm-instance` chart always adds the pod-network NIC in addition to any `networks` you declare; there is no single-homed (VLAN-only) option today. Address the VLAN NIC inside the guest and leave the pod NIC to the cluster.
+- **VMs are dual-homed.** The `vm-instance` chart always adds the pod-network NIC in addition to any `additionalInterfaces` you declare; there is no single-homed (VLAN-only) option today. Address the VLAN NIC inside the guest and leave the pod NIC to the cluster.
 - **Leave `netplanDhcp` off on a VM with a static NIC.** `netplanDhcp: true` makes the chart supply cloud-init network-data that asks every `en*` and `eth*` interface for DHCP, under the netplan IDs `cozy-en` and `cozy-eth`. Netplan writes one networkd file per ID, and systemd-networkd applies only the first `.network` file in lexical order that matches a link, so `10-netplan-cozy-en.network` shadows the `10-netplan-enp2s0.network` the recipe above produces and the static address is never applied, whatever number the recipe's netplan file carries. The key is off by default and is meant for guests whose every interface takes its address over DHCP, such as a VM on a VPC subnet.
 - **MAC changes on VM re-creation.** KubeVirt generates a fresh guest MAC each time the VM object is re-created, and `vm-instance` exposes no way to pin it, so re-creating a VM changes its MAC. The upstream gateway then holds a stale ARP entry for the old MAC for a few minutes, so "gateway unreachable" immediately after re-creating a VM is expected — wait for the ARP entry to age out (roughly five minutes) rather than treating it as a fault.
 - **Host-to-VM traffic.** If the host must talk to the VMs (a proxy, a health check), give the bridge a host address on the VLAN (step 1) — traffic through a bare VLAN sub-interface to bridge-attached guests will not work the way `macvlan` users expect.
