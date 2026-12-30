@@ -91,7 +91,7 @@ kind: VMInstance
 metadata:
   name: win2k25-demo
 spec:
-  running: true
+  runStrategy: Always
   instanceType: "u1.xlarge"
   instanceProfile: windows.2k25.virtio # picked from the list above
   disks:

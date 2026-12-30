@@ -134,7 +134,7 @@ metadata:
   name: migrated-vm
   namespace: tenant-root
 spec:
-  running: true
+  runStrategy: Always
   instanceType: u1.medium
   disks:
     - name: proxmox-vm-disk
