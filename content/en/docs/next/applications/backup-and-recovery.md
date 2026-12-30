@@ -201,6 +201,8 @@ PostgreSQL, MongoDB and ClickHouse upload their backups from the database pods t
        nat: true
    ```
 
+   A `NATGateway` of your own with a `Route` to it works as well, provided the route is in the VPC's **default** route table (`default: true` on the `RouteTable`). The pods of a managed application cannot name a route table, so they use the default one, and a route in any other table does not apply to them.
+
 2. If the application's pods are in SecurityGroups (`vpc.securityGroups`), one of the groups needs an egress rule to the S3 endpoint. A pod in a group sends nothing outside the VPC that no rule allows. Name resolution and replies need no rule.
 
    ```yaml
