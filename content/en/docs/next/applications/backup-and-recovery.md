@@ -182,6 +182,54 @@ spec:
 
 The source application stays untouched. Cross-namespace restores are **not** supported — `targetApplicationRef` is a local reference; the target must live in the same namespace as the `RestoreJob`.
 
+## Applications in a VPC
+
+PostgreSQL, MongoDB and ClickHouse upload their backups from the database pods themselves; PostgreSQL also archives its WAL from there. When the application runs in a VirtualPrivateCloud (its `vpc.name` is set), those pods are inside the VPC, and a VPC has no way out unless you give it one. The S3 endpoint the backups go to must therefore be reachable from the VPC:
+
+1. Turn on the NAT gateway of the VirtualPrivateCloud:
+
+   ```yaml
+   apiVersion: apps.cozystack.io/v1alpha1
+   kind: VirtualPrivateCloud
+   metadata:
+     name: backend
+     namespace: tenant-user
+   spec:
+     cidrs: ["10.10.0.0/24"]
+     gateway:
+       enabled: true
+       nat: true
+   ```
+
+   A `NATGateway` of your own with a `Route` to it works as well, provided the route is in the VPC's **default** route table (`default: true` on the `RouteTable`). The pods of a managed application cannot name a route table, so they use the default one, and a route in any other table does not apply to them.
+
+2. If the application's pods are in SecurityGroups (`vpc.securityGroups`), one of the groups needs an egress rule to the S3 endpoint. A pod in a group sends nothing outside the VPC that no rule allows. Name resolution and replies need no rule.
+
+   ```yaml
+   apiVersion: sdn.cozystack.io/v1alpha1
+   kind: SecurityGroup
+   metadata:
+     name: backups
+     namespace: tenant-user
+   spec:
+     vpcRef:
+       name: virtualprivatecloud-backend
+     egress:
+       - to:
+           cidr: 203.0.113.10/32   # the address of the S3 endpoint
+         ports:
+           - protocol: TCP
+             port: 443
+   ```
+
+This covers an S3 endpoint outside the cluster. An S3 endpoint that the cluster itself publishes, which includes the platform bucket behind `backup.useSystemBucket`, is not reachable from a VPC through the NAT gateway at the moment.
+
+{{% alert color="warning" %}}
+**A PostgreSQL in a VPC with no route to S3 fills its disk.** Once backups are on, PostgreSQL archives every WAL segment and keeps a segment on the data volume until it has been uploaded. Without a route the segments pile up until the volume is full and the database stops. Give the VPC its route before the first backup, and watch the `CNPGWALArchiveBacklog` alert.
+{{% /alert %}}
+
+MariaDB, RabbitMQ and Kafka are backed up by a separate pod outside the VPC and need none of this.
+
 ## Limitations and lifecycle
 
 - **Data-only scope.** Application CRs, HelmReleases, chart values, and operator-managed Secrets (e.g. `cnpg.io` superuser secret, `clickhouse-installation` users) are not captured. Pre-provision the target application before a to-copy restore.
