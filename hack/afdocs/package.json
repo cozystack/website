@@ -1,0 +1,8 @@
+{
+  "name": "cozystack-website-afdocs",
+  "private": true,
+  "description": "Pinned afdocs for the agent-readiness check in .github/workflows/hugo.yaml",
+  "devDependencies": {
+    "afdocs": "0.24.0"
+  }
+}
