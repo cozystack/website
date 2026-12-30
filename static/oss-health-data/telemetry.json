@@ -1,383 +1,371 @@
 {
-  "updated_at": "2026-10-02T01:43:50Z",
+  "updated_at": "2026-12-08T17:32:32Z",
   "title": "Telemetry",
   "source": {
     "label": "Cozystack Telemetry Server"
   },
   "periods": {
     "month": {
-      "label": "September 2026",
+      "label": "November 2026",
       "summary_cards": [
         {
           "label": "Clusters",
-          "value": "1562"
+          "value": "1146"
         },
         {
           "label": "Total Nodes",
-          "value": "5066",
-          "hint": "avg 3.2 per cluster"
+          "value": "4265",
+          "hint": "avg 3.7 per cluster"
         },
         {
           "label": "Tenants",
-          "value": "4861",
-          "hint": "avg 3.1 per cluster"
+          "value": "13786",
+          "hint": "avg 12.0 per cluster"
         }
       ],
       "apps": [
         {
           "name": "VMDisk",
-          "value": "1419"
+          "value": "2036"
         },
         {
           "name": "VMInstance",
-          "value": "1100"
+          "value": "1290"
         },
         {
           "name": "Etcd",
-          "value": "1551"
+          "value": "973"
         },
         {
           "name": "Ingress",
-          "value": "1418"
+          "value": "1175"
         },
         {
           "name": "Monitoring",
-          "value": "1303"
+          "value": "400"
         },
         {
           "name": "Kubernetes",
-          "value": "959"
+          "value": "819"
         },
         {
           "name": "SeaweedFS",
-          "value": "1239"
+          "value": "1219"
         },
         {
           "name": "Bucket",
-          "value": "2486"
+          "value": "2046"
         },
         {
           "name": "Postgres",
-          "value": "1882"
+          "value": "1547"
         },
         {
           "name": "MariaDB",
-          "value": "363"
+          "value": "325"
         },
         {
           "name": "Harbor",
-          "value": "133"
+          "value": "222"
         },
         {
           "name": "ClickHouse",
-          "value": "463"
+          "value": "829"
         },
         {
           "name": "Redis",
-          "value": "518"
+          "value": "339"
         },
         {
           "name": "VirtualPrivateCloud",
-          "value": "73"
+          "value": "72"
         },
         {
           "name": "MongoDB",
-          "value": "247"
+          "value": "233"
         },
         {
           "name": "Kafka",
-          "value": "687"
+          "value": "864"
         },
         {
           "name": "OpenBAO",
-          "value": "54"
+          "value": "30"
         },
         {
           "name": "RabbitMQ",
-          "value": "202"
+          "value": "297"
         },
         {
           "name": "Qdrant",
-          "value": "61"
+          "value": "39"
         },
         {
           "name": "NATS",
-          "value": "19"
-        },
-        {
-          "name": "FoundationDB",
-          "value": "151"
-        },
-        {
-          "name": "VPN",
           "value": "12"
         },
         {
-          "name": "TCPBalancer",
-          "value": "9"
+          "name": "FoundationDB",
+          "value": "117"
         },
         {
-          "name": "HTTPCache",
-          "value": "5"
+          "name": "VPN",
+          "value": "10"
+        },
+        {
+          "name": "TCPBalancer",
+          "value": "13"
         },
         {
           "name": "OpenSearch",
-          "value": "281"
+          "value": "196"
+        }
+      ],
+      "range": {
+        "from": "2026-11-01",
+        "to": "2026-11-30"
+      }
+    },
+    "quarter": {
+      "label": "September 2026 — November 2026",
+      "summary_cards": [
+        {
+          "label": "Clusters",
+          "value": "3207"
+        },
+        {
+          "label": "Total Nodes",
+          "value": "10565",
+          "hint": "avg 3.3 per cluster"
+        },
+        {
+          "label": "Tenants",
+          "value": "17858",
+          "hint": "avg 5.6 per cluster"
+        }
+      ],
+      "apps": [
+        {
+          "name": "VMDisk",
+          "value": "2036"
+        },
+        {
+          "name": "VMInstance",
+          "value": "1290"
+        },
+        {
+          "name": "Etcd",
+          "value": "973"
+        },
+        {
+          "name": "Ingress",
+          "value": "1175"
+        },
+        {
+          "name": "Monitoring",
+          "value": "400"
+        },
+        {
+          "name": "Kubernetes",
+          "value": "819"
+        },
+        {
+          "name": "SeaweedFS",
+          "value": "1219"
+        },
+        {
+          "name": "Bucket",
+          "value": "2046"
+        },
+        {
+          "name": "Postgres",
+          "value": "1547"
+        },
+        {
+          "name": "MariaDB",
+          "value": "325"
+        },
+        {
+          "name": "Harbor",
+          "value": "222"
+        },
+        {
+          "name": "ClickHouse",
+          "value": "829"
+        },
+        {
+          "name": "Redis",
+          "value": "339"
+        },
+        {
+          "name": "VirtualPrivateCloud",
+          "value": "72"
+        },
+        {
+          "name": "MongoDB",
+          "value": "233"
+        },
+        {
+          "name": "Kafka",
+          "value": "864"
+        },
+        {
+          "name": "OpenBAO",
+          "value": "30"
+        },
+        {
+          "name": "RabbitMQ",
+          "value": "297"
+        },
+        {
+          "name": "Qdrant",
+          "value": "39"
+        },
+        {
+          "name": "NATS",
+          "value": "12"
+        },
+        {
+          "name": "FoundationDB",
+          "value": "117"
+        },
+        {
+          "name": "VPN",
+          "value": "10"
+        },
+        {
+          "name": "TCPBalancer",
+          "value": "13"
+        },
+        {
+          "name": "OpenSearch",
+          "value": "196"
         }
       ],
       "range": {
         "from": "2026-09-01",
-        "to": "2026-09-30"
-      }
-    },
-    "quarter": {
-      "label": "July 2026 — September 2026",
-      "summary_cards": [
-        {
-          "label": "Clusters",
-          "value": "3960"
-        },
-        {
-          "label": "Total Nodes",
-          "value": "12450",
-          "hint": "avg 3.1 per cluster"
-        },
-        {
-          "label": "Tenants",
-          "value": "8897",
-          "hint": "avg 2.2 per cluster"
-        }
-      ],
-      "apps": [
-        {
-          "name": "VMDisk",
-          "value": "1419"
-        },
-        {
-          "name": "VMInstance",
-          "value": "1100"
-        },
-        {
-          "name": "Etcd",
-          "value": "1551"
-        },
-        {
-          "name": "Ingress",
-          "value": "1418"
-        },
-        {
-          "name": "Monitoring",
-          "value": "1303"
-        },
-        {
-          "name": "Kubernetes",
-          "value": "959"
-        },
-        {
-          "name": "SeaweedFS",
-          "value": "1239"
-        },
-        {
-          "name": "Bucket",
-          "value": "2486"
-        },
-        {
-          "name": "Postgres",
-          "value": "1882"
-        },
-        {
-          "name": "MariaDB",
-          "value": "363"
-        },
-        {
-          "name": "Harbor",
-          "value": "133"
-        },
-        {
-          "name": "ClickHouse",
-          "value": "463"
-        },
-        {
-          "name": "Redis",
-          "value": "518"
-        },
-        {
-          "name": "VirtualPrivateCloud",
-          "value": "73"
-        },
-        {
-          "name": "MongoDB",
-          "value": "247"
-        },
-        {
-          "name": "Kafka",
-          "value": "687"
-        },
-        {
-          "name": "OpenBAO",
-          "value": "54"
-        },
-        {
-          "name": "RabbitMQ",
-          "value": "202"
-        },
-        {
-          "name": "Qdrant",
-          "value": "61"
-        },
-        {
-          "name": "NATS",
-          "value": "19"
-        },
-        {
-          "name": "FoundationDB",
-          "value": "151"
-        },
-        {
-          "name": "VPN",
-          "value": "12"
-        },
-        {
-          "name": "TCPBalancer",
-          "value": "9"
-        },
-        {
-          "name": "HTTPCache",
-          "value": "5"
-        },
-        {
-          "name": "OpenSearch",
-          "value": "281"
-        }
-      ],
-      "range": {
-        "from": "2026-07-01",
-        "to": "2026-09-30"
+        "to": "2026-11-30"
       }
     },
     "year": {
-      "label": "October 2025 — September 2026",
+      "label": "December 2025 — November 2026",
       "summary_cards": [
         {
           "label": "Clusters",
-          "value": "3960"
+          "value": "3207"
         },
         {
           "label": "Total Nodes",
-          "value": "12450",
-          "hint": "avg 3.1 per cluster"
+          "value": "10565",
+          "hint": "avg 3.3 per cluster"
         },
         {
           "label": "Tenants",
-          "value": "8897",
-          "hint": "avg 2.2 per cluster"
+          "value": "17858",
+          "hint": "avg 5.6 per cluster"
         }
       ],
       "apps": [
         {
           "name": "VMDisk",
-          "value": "1419"
+          "value": "2036"
         },
         {
           "name": "VMInstance",
-          "value": "1100"
+          "value": "1290"
         },
         {
           "name": "Etcd",
-          "value": "1551"
+          "value": "973"
         },
         {
           "name": "Ingress",
-          "value": "1418"
+          "value": "1175"
         },
         {
           "name": "Monitoring",
-          "value": "1303"
+          "value": "400"
         },
         {
           "name": "Kubernetes",
-          "value": "959"
+          "value": "819"
         },
         {
           "name": "SeaweedFS",
-          "value": "1239"
+          "value": "1219"
         },
         {
           "name": "Bucket",
-          "value": "2486"
+          "value": "2046"
         },
         {
           "name": "Postgres",
-          "value": "1882"
+          "value": "1547"
         },
         {
           "name": "MariaDB",
-          "value": "363"
+          "value": "325"
         },
         {
           "name": "Harbor",
-          "value": "133"
+          "value": "222"
         },
         {
           "name": "ClickHouse",
-          "value": "463"
+          "value": "829"
         },
         {
           "name": "Redis",
-          "value": "518"
+          "value": "339"
         },
         {
           "name": "VirtualPrivateCloud",
-          "value": "73"
+          "value": "72"
         },
         {
           "name": "MongoDB",
-          "value": "247"
+          "value": "233"
         },
         {
           "name": "Kafka",
-          "value": "687"
+          "value": "864"
         },
         {
           "name": "OpenBAO",
-          "value": "54"
+          "value": "30"
         },
         {
           "name": "RabbitMQ",
-          "value": "202"
+          "value": "297"
         },
         {
           "name": "Qdrant",
-          "value": "61"
+          "value": "39"
         },
         {
           "name": "NATS",
-          "value": "19"
-        },
-        {
-          "name": "FoundationDB",
-          "value": "151"
-        },
-        {
-          "name": "VPN",
           "value": "12"
         },
         {
-          "name": "TCPBalancer",
-          "value": "9"
+          "name": "FoundationDB",
+          "value": "117"
         },
         {
-          "name": "HTTPCache",
-          "value": "5"
+          "name": "VPN",
+          "value": "10"
+        },
+        {
+          "name": "TCPBalancer",
+          "value": "13"
         },
         {
           "name": "OpenSearch",
-          "value": "281"
+          "value": "196"
         }
       ],
       "range": {
-        "from": "2025-10-01",
-        "to": "2026-09-30"
+        "from": "2025-12-01",
+        "to": "2026-11-30"
       }
     }
   }
