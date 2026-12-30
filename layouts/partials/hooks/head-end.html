@@ -10,6 +10,12 @@
 <script src="https://analytics.ahrefs.com/analytics.js" data-key="{{ . }}" async></script>
 {{ end }}
 
+{{/* Metricool: one page view per load. Production only, so deploy previews
+     and local builds stay out of the statistics. */}}
+{{ if hugo.IsProduction }}{{ with .Site.Params.metricoolHash }}
+<script async src="https://tracker.metricool.com/resources/be.js" onload="beTracker.t({hash:'{{ . }}'})"></script>
+{{ end }}{{ end }}
+
 {{- if ne (partial "outputformat.html" .) "print" -}}
 {{- with (partial "docs-seo.html" .).canonical }}
 <link rel="canonical" href="{{ . }}" />
