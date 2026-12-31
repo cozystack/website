@@ -363,36 +363,31 @@ flowchart TD
 ### Default Deny with Namespace Isolation
 
 {{% alert color="warning" %}}
-By default, Kubernetes allows all pod-to-pod traffic. Cozystack applies
-CiliumNetworkPolicy and CiliumClusterwideNetworkPolicy resources automatically
-when a tenant is created. These policies enforce namespace-level isolation and
-restrict access to system ports (etcd, kubelet, controllers).
+By default, Kubernetes allows all pod-to-pod traffic. Cozystack creates NetworkPolicy resources automatically when a tenant is created, and Cilium enforces them. They close the egress of every pod in the tenant namespace except to the tenant's own namespace tree, the platform services a tenant uses and destinations outside the cluster. Separate CiliumClusterwideNetworkPolicy resources restrict access to system ports on the nodes (etcd, kubelet, controllers).
 {{% /alert %}}
 
-Cozystack uses hierarchical tenant labels for isolation. Policies match on
-`tenant.cozystack.io/*` namespace labels, which allows parent tenants to
-include sub-tenant namespaces. Example:
+Isolation is on the egress side: a tenant pod accepts connections from anywhere in the cluster, and two unrelated tenants are kept apart because neither may send to the other.
+
+Cozystack uses hierarchical tenant labels for isolation. Policies match on `tenant.cozystack.io/*` namespace labels, which lets a parent tenant reach its sub-tenant namespaces. Example:
 
 ```yaml
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: allow-internal-communication
+  name: tenant-egress-tree
   namespace: tenant-example
 spec:
-  endpointSelector: {}
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.cilium.k8s.namespace.labels.tenant.cozystack.io/tenant-example: ""
+  podSelector: {}
+  policyTypes:
+    - Egress
   egress:
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.cilium.k8s.namespace.labels.tenant.cozystack.io/tenant-example: ""
-    - toEntities:
-        - kube-apiserver
-        - cluster
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              tenant.cozystack.io/tenant-example: ""
 ```
+
+Upstream NetworkPolicy cannot name the world outside the cluster or the Kubernetes API server, so those two peers stay in CiliumNetworkPolicy resources: `allow-external-communication` for every pod, and `allow-to-apiserver` for pods labelled `policy.cozystack.io/allow-to-apiserver: "true"`.
 
 ### Host Firewall and Node IPv6
 
