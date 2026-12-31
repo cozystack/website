@@ -105,35 +105,28 @@ alerta:
 
 #### Email Integration
 
-To enable email notifications:
+Email is sent by Alertmanager, not by Alerta, and only for the alerts you opt in. An alert is emailed when it carries the label `notify_email: "true"` (a string, not a YAML boolean) and its severity is listed in `severities` (by default `critical` and `major`), or when its name is listed in `alertnames`:
 
 ```yaml
 alerta:
   alerts:
     email:
-      smtpHost: "smtp.example.com"
-      smtpPort: 587
-      smtpUser: "alerts@example.com"
-      smtpPassword: "your-password"
-      fromAddress: "alerts@example.com"
-      toAddress: "team@example.com"
-      disabledSeverity: 
-        - informational
+      to: "team@example.com"
+      from: "alerts@example.com"
+      smarthost: "smtp.example.com:587"
+      authUsername: "alerts@example.com"
+      severities:
+        - critical
+        - major
+      alertnames:
+        - KubeAPIDown
 ```
 
-#### PagerDuty Integration
+- `smarthost` takes `host:port`. Port 465 uses implicit TLS, other ports use STARTTLS.
+- `authUsername` enables SMTP authentication. The password is not a value: it is read from the `password` key of a Secret named `alertmanager-email-password` in the same namespace, which the platform administrator creates. Alertmanager mounts this Secret, so while it is missing, Alertmanager does not roll out at all.
+- `repeatInterval` sets how often a still-firing alert is emailed again (12h by default), and `template` replaces the subject and body of the emails with an Alertmanager template.
 
-For PagerDuty notifications:
-
-```yaml
-alerta:
-  alerts:
-    pagerduty:
-      serviceKey: "YOUR_PAGERDUTY_INTEGRATION_KEY"
-      disabledSeverity:
-        - informational
-        - warning
-```
+Telegram, Slack and email are the only notification channels the monitoring values provide.
 
 For detailed configuration options, see [Monitoring Hub Reference]({{% ref "/docs/next/operations/services/monitoring" %}}).
 
@@ -287,6 +280,8 @@ Silences can also be managed via Alertmanager for more advanced routing-based su
 
 Alertmanager handles routing, grouping, and deduplication of alerts before sending notifications. It acts as an intermediary between Prometheus and notification systems like Alerta.
 
+The monitoring values do not expose Alertmanager routes, receivers or inhibition rules: the platform manages them, and the email settings above are the part you configure. The examples below illustrate the upstream Alertmanager concepts; see the official documentation linked at the end of this section for the full syntax.
+
 ### Grouping
 
 Alerts can be grouped by labels to reduce noise and prevent alert fatigue. Configure grouping in the Alertmanager configuration:
@@ -314,9 +309,6 @@ route:
   receiver: 'default'
   routes:
   - match:
-      severity: critical
-    receiver: 'critical-alerts'
-  - match:
       team: devops
     receiver: 'devops-team'
   - match_re:
@@ -328,9 +320,6 @@ receivers:
   slack_configs:
   - api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
     channel: '#alerts'
-- name: 'critical-alerts'
-  pagerduty_configs:
-  - service_key: 'YOUR_PAGERDUTY_KEY'
 - name: 'devops-team'
   email_configs:
   - to: 'devops@example.com'

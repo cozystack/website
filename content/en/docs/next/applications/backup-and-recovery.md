@@ -1,14 +1,14 @@
 ---
 title: "Application Backup and Recovery"
 linkTitle: "Backup and Recovery"
-description: "Back up and restore managed databases (Postgres, MariaDB, ClickHouse, Etcd) with BackupJob, Plan, and RestoreJob."
+description: "Back up and restore managed applications (databases, message brokers, caches and tenant Kubernetes clusters) with BackupJob, Plan, and RestoreJob."
 weight: 4
 ---
 
-This guide covers backing up and restoring **Cozystack-managed databases** — Postgres, MariaDB, ClickHouse, and Etcd — as a tenant user: running one-off and scheduled backups, checking status, and restoring from a backup either in place or into a separate target instance.
+This guide covers backing up and restoring **Cozystack-managed applications** as a tenant user: running one-off and scheduled backups, checking status, and restoring from a backup either in place or into a separate target instance. The examples use Postgres; the [applications covered](#applications-covered) section lists every Kind the default `BackupClass` handles and what a backup of each one contains.
 
 {{% alert color="info" %}}
-**Storage and the `BackupClass` are platform-provisioned.** Cozystack ships a single cluster-scoped `BackupClass` named `cozy-default` that covers Postgres, MariaDB, ClickHouse, Etcd, VMInstance, and VMDisk via a per-Kind `strategies[]` array. You reference it by name from `BackupJob` / `Plan` / `RestoreJob` — there is no per-application `BackupClass`, and you do **not** create or supply S3 credentials, endpoints, or paths. The platform projects a credentials Secret (`cozy-backups-creds`) into your tenant namespace automatically right before each BackupJob or RestoreJob runs.
+**Storage and the `BackupClass` are platform-provisioned.** Cozystack ships a single cluster-scoped `BackupClass` named `cozy-default` that binds a strategy for each supported application Kind via a per-Kind `strategies[]` array; see [Applications covered](#applications-covered). You reference it by name from `BackupJob` / `Plan` / `RestoreJob`. There is no per-application `BackupClass`, and you do **not** create or supply S3 credentials, endpoints, or paths. The platform projects a credentials Secret (`cozy-backups-creds`) into your tenant namespace automatically right before each BackupJob or RestoreJob runs.
 
 If your administrator has created additional sibling `BackupClass` resources (different retention, different storage, etc.), ask for the name and substitute it for `cozy-default` in the examples below. `BackupClass` is cluster-scoped, so you cannot list it under a tenant kubeconfig — your administrator will tell you which names are valid.
 
@@ -16,22 +16,43 @@ Admins follow the [Backup Classes]({{% ref "/docs/next/operations/services/backu
 {{% /alert %}}
 
 {{% alert color="warning" %}}
-**These backups are data-only.** Each strategy snapshots the database contents through the operator's native mechanism (CloudNativePG barman, mariadb-operator dumps, Altinity `clickhouse-backup`). They do **not** capture the `apps.cozystack.io/*` CR, its `HelmRelease`, chart values, or operator-managed Secrets.
+**Backups of databases, message brokers and caches are data-only.** Each strategy captures the application's data through the engine's or operator's native mechanism (CloudNativePG barman, mariadb-operator dumps, Altinity `clickhouse-backup`, and so on, see [Applications covered](#applications-covered)). They do **not** capture the `apps.cozystack.io/*` CR, its `HelmRelease`, chart values, or operator-managed Secrets.
 
 To restore you must either:
 - keep the source application alive and restore in place (each driver re-bootstraps data into the existing operator-managed cluster), **or**
 - pre-provision an empty target application of the same Kind, then restore into it.
 
-For backups that include the application's Helm release, CRs, and PVC snapshots (used for VMInstance / VMDisk), see [Backup and Recovery (VMs)]({{% ref "/docs/next/virtualization/backup-and-recovery" %}}).
+Backups of `Kubernetes`, `VMInstance` and `VMDisk` work differently and also capture host-side objects and volumes. For virtual machines, see [Backup and Recovery (VMs)]({{% ref "/docs/next/virtualization/backup-and-recovery" %}}).
 {{% /alert %}}
 
 ## Prerequisites
 
-- A `BackupClass` name. On a default install this is `cozy-default`, which covers `Postgres`, `MariaDB`, `ClickHouse`, and `Etcd`. If your administrator has created a sibling class, substitute that name everywhere below.
-- An existing managed-DB application (`Postgres`, `MariaDB`, `ClickHouse`, or `Etcd`) in your tenant namespace.
+- A `BackupClass` name. On a default install this is `cozy-default`, which covers every Kind listed in [Applications covered](#applications-covered). If your administrator has created a sibling class, substitute that name everywhere below.
+- An existing application of one of those Kinds in your tenant namespace.
 - `kubectl` and a tenant kubeconfig with the `tenant-<ns>-admin` role.
 
 The examples below assume `tenant-user` for the tenant namespace; substitute your own.
+
+## Applications covered
+
+The `cozy-default` class binds these application Kinds (`apiGroup: apps.cozystack.io`):
+
+| Kind | What a backup contains |
+| --- | --- |
+| `Postgres` | Database contents through CloudNativePG (Barman), with point-in-time recovery |
+| `MariaDB` | Logical dump through mariadb-operator |
+| `ClickHouse` | Data through the Altinity `clickhouse-backup` sidecar in the application's pods |
+| `Etcd` | Snapshot through etcd-operator |
+| `MongoDB` | Logical dump through the Percona operator (pbm), with point-in-time recovery |
+| `Redis`, `Valkey` | RDB snapshot of the master. A Redis backup restores only into a Redis application, a Valkey backup only into a Valkey one |
+| `RabbitMQ` | Broker definitions only (vhosts, users, permissions, queues, exchanges, bindings, policies), not messages. A restore merges the definitions into the target |
+| `Kafka` | Topic metadata only (topics, partitions, replication factor, per-topic config), not messages, consumer offsets, ACLs or users |
+| `Kubernetes` | The tenant cluster's state in its etcd DataStore, plus host-side objects (control-plane PKI Secrets, HelmReleases, and the volumes behind the cluster's PersistentVolumes) through Velero. The two parts are taken one after the other, so the backup is crash-consistent at best |
+| `VMInstance`, `VMDisk` | The virtual machine or disk with its volumes, through Velero. See [Backup and Recovery (VMs)]({{% ref "/docs/next/virtualization/backup-and-recovery" %}}) |
+
+`FoundationDB` is not bound in `cozy-default`. Its strategy is shipped, but using it takes administrator work, described in the FoundationDB caveat of [Backup Classes]({{% ref "/docs/next/operations/services/backup-classes" %}}). Kinds that are not listed are not covered by `cozy-default`.
+
+Some Kinds need settings on the application before a backup can run. For example, `MongoDB` backs up either to storage declared in its own `backup` values or, with `backup.useSystemBucket: true`, to the platform bucket. The per-driver details are in [Backup Classes]({{% ref "/docs/next/operations/services/backup-classes" %}}).
 
 ## Run a backup
 
@@ -61,7 +82,7 @@ kubectl -n tenant-user describe backupjob my-postgres-adhoc
 
 When the `BackupJob` reaches `phase: Succeeded`, the driver creates a `Backup` object with the same name. That name is what you reference when restoring.
 
-Replace `Postgres` with `MariaDB`, `ClickHouse`, or `Etcd` for the other drivers — the `BackupClass` (`cozy-default`) is the same; the platform-shipped class binds a strategy for every supported Kind.
+Replace `Postgres` with the Kind of your application for the other drivers. The `BackupClass` (`cozy-default`) is the same, since the platform-shipped class binds a strategy for every supported Kind.
 
 ### Scheduled backup
 
